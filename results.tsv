@@ -1,0 +1,66 @@
+OK	start	opens	shows Quick Settings after 8 s	start-opens.png
+OK	start	banner	shows Some tiles need a permission before they work. after 6 s	start-banner.png
+OK	start	first-section	shows Display after 6 s	start-first-section.png
+OK	start	popup-tile	shows Brightness, Screen timeout after 5 s	start-popup-tile.png
+OK	pages	banner-open	tapped Open	pages-banner-open.png
+OK	pages	permissions-title	shows Write secure settings after 6 s	pages-permissions-title.png
+OK	pages	system-permission	shows Modify system settings after 6 s	pages-system-permission.png
+OK	pages	adb-guide	shows Grant it with adb after 5 s	pages-adb-guide.png
+OK	pages	landscape-keeps-page	shows Write secure settings after 5 s	pages-landscape-keeps-page.png
+OK	pages	portrait-keeps-page	shows Write secure settings after 6 s	pages-portrait-keeps-page.png
+OK	pages	back-button	tapped Back	pages-back-button.png
+OK	pages	home-again	shows Display after 4 s	pages-home-again.png
+OK	pages	more	tapped More options	pages-more.png
+OK	pages	instructions	tapped Instructions	pages-instructions.png
+OK	pages	adding-tiles	shows Adding tiles after 5 s	pages-adding-tiles.png
+OK	pages	defaults	shows Defaults after 4 s	pages-defaults.png
+OK	pages	back-gesture-home	shows Display after 5 s	pages-back-gesture-home.png
+OK	popup	open-popup	tapped Screen	popup-open-popup.png
+OK	popup	popup-buttons	shows Reset after 5 s	popup-popup-buttons.png
+OK	popup	needs-system-permission	shows Allow changing system settings after 5 s	popup-needs-system-permission.png
+OK	popup	tune	tapped Set up Screen	popup-tune.png
+OK	popup	sheet	shows In the popup after 4 s	popup-sheet.png
+OK	popup	landscape-keeps-sheet	shows In the popup after 5 s	popup-landscape-keeps-sheet.png
+OK	popup	portrait-keeps-sheet	shows In the popup after 4 s	popup-portrait-keeps-sheet.png
+OK	popup	row-off	tapped Tap to wake	popup-row-off.png
+OK	popup	sheet-done	tapped Done	popup-sheet-done.png
+OK	popup	row-gone-from-tile	shows Always-on display, Rotation after 5 s	popup-row-gone-from-tile.png
+OK	popup	tile-lost-tap-to-wake	no longer shows Tap to wake, Rotation	popup-tile-lost-tap-to-wake.png
+OK	popup	tune-again	tapped Set up Screen	popup-tune-again.png
+OK	popup	row-on	tapped Tap to wake	popup-row-on.png
+OK	popup	sheet-done-again	tapped Done	popup-sheet-done-again.png
+OK	popup	row-back-on-tile	shows Tap to wake, Rotation after 5 s	popup-row-back-on-tile.png
+OK	granted	opens	shows Quick Settings after 4 s	granted-opens.png
+OK	granted	banner-gone	no longer shows Some tiles need a permission before they work.	granted-banner-gone.png
+OK	granted	more	tapped More options	granted-more.png
+OK	granted	permissions	tapped Permissions	granted-permissions.png
+OK	granted	all-allowed	shows Allowed after 5 s	granted-all-allowed.png
+OK	setting	opens	shows Quick Settings after 5 s	setting-opens.png
+OK	setting	open-popup	tapped Screen	setting-open-popup.png
+OK	setting	popup	shows Reset after 5 s	setting-popup.png
+OK	setting	always-on	tapped Always-on display	setting-always-on.png
+OK	setting	turned-on	secure doze_always_on is 1	
+OK	setting	reset	tapped Reset	setting-reset.png
+OK	setting	reset-to-default	secure doze_always_on is 0	
+OK	setting	done	tapped Done	setting-done.png
+OK	setting	back-on-main	shows Display after 5 s	setting-back-on-main.png
+OK	dark	opens	shows Display after 4 s	dark-opens.png
+OK	dark	open-popup	tapped Screen	dark-open-popup.png
+OK	dark	popup	shows Reset after 4 s	dark-popup.png
+OK	dark	done	tapped Done	dark-done.png
+OK	large-text	opens	shows Quick Settings after 4 s	large-text-opens.png
+OK	large-text	more	tapped More options	large-text-more.png
+OK	large-text	permissions	tapped Permissions	large-text-permissions.png
+OK	large-text	permissions-page	shows Modify system settings after 4 s	large-text-permissions-page.png
+OK	large-text	tune	tapped Set up Screen	large-text-tune.png
+OK	large-text	sheet	shows In the popup after 4 s	large-text-sheet.png
+OK	dutch	opens	shows Snelle instellingen after 5 s	dutch-opens.png
+OK	dutch	section	shows Scherm after 5 s	dutch-section.png
+OK	dutch	more	tapped Meer opties	dutch-more.png
+OK	dutch	permissions	tapped Rechten	dutch-permissions.png
+OK	dutch	permissions-page	shows Beveiligde instellingen schrijven after 4 s	dutch-permissions-page.png
+OK	dutch	tune	tapped Scherm instellen	dutch-tune.png
+OK	dutch	sheet	shows In de pop-up after 4 s	dutch-sheet.png
+OK	dutch	sheet-done	tapped Klaar	dutch-sheet-done.png
+OK	health	crashes	no crash or freeze in logcat	
+OK	health	running	the app still runs	
