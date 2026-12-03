@@ -4,11 +4,12 @@
 
 | Check | Command | Catches |
 |---|---|---|
-| Release script tests | `python3 -m unittest discover -s scripts/tests` | Version maths, keystore-secret decoding |
+| Script tests | `python3 -m unittest discover -s scripts/tests` | Version maths, keystore-secret decoding, the emulator tests' screen reader |
 | Unit tests | `./gradlew testDebugUnitTest` | Logic bugs in plain-Kotlin classes (`app/src/test/`) |
 | Lint | `./gradlew lintDebug` | Android API misuse, missing translations, accessibility, hard-coded text, … (errors fail the build) |
 | Debug build | `./gradlew assembleDebug` | Compile errors; produces the APK to test on the phone |
 | Release build | `./gradlew assembleRelease` | Problems caused by R8 minification / resource shrinking |
+| Emulator tests (by hand only) | `scripts/emulator-flows.sh` (own workflow, see below) | The real app on an Android emulator: it opens, pages and popup work, rotation, dark mode, largest text, Dutch, one real setting changes, no crash |
 
 Reports (test results, lint HTML) are attached to every CI run as the `reports` artifact, also
 when the run fails.
@@ -23,14 +24,67 @@ python3 -m unittest discover -s scripts/tests
 - Every logic change gets a test. Put logic in plain Kotlin classes (no Android types) and test
   them with JUnit in `app/src/test/kotlin/`, mirroring the package. See `SettingsControllerTest`.
 - Test names describe behaviour in words: `` fun `tap stops at the maximum`() ``.
-- No device tests (instrumented/UI tests) are set up: they need an emulator, which makes CI slow and
-  flaky. Add them only if a decision in `decisions.md` says so.
+- No instrumented/UI tests (AndroidX Test, Compose UI tests). What needs a device goes in the
+  emulator tests below.
+
+## Emulator tests
+
+Unit tests run on the JVM; some bugs only show on a real phone (a gesture on a slow frame, a
+screen that loses its state when the phone turns). For those, `.github/workflows/emulator.yml`
+("Emulator tests") starts an Android 14 emulator (Pixel 6). It runs **only when started**:
+Actions → Emulator tests → Run workflow on a branch, or a Claude Code session starts it when a
+change needs a device (see `CLAUDE.md`). A run takes 10 to 15 minutes. It installs the debug APK
+and runs `scripts/emulator-flows.sh`, which taps through the app with `adb` and checks what is on
+screen with `uiautomator` (`scripts/emulator_ui.py`, tested in `scripts/tests/`). It checks:
+
+- **start**: the app opens, the banner about missing permissions and the Display section show;
+- **pages**: the banner's Open button leads to Permissions, which keeps its page when the phone
+  turns to landscape and back; ⋮ opens Instructions; Back and the back gesture return home;
+- **popup**: the Screen tile opens its popup (with the cards asking for the permissions), its tune
+  button opens the set-up sheet (which survives rotation), and switching a row off there removes
+  it from the wide tile; it is switched back on afterwards;
+- **granted**: the permissions are granted the way the app's instructions say (adb; the system
+  one with `appops`), the banner goes away and Permissions shows "Allowed";
+- **setting**: a switch in the popup (Always-on display) changes Android's own setting, and Reset
+  puts it back;
+- dark mode, the largest font size, and Dutch as the app's language;
+- no crash or freeze in the log, and the app still runs at the end.
+
+Every step keeps a screenshot (and what uiautomator saw), and the pages and popup flows a video.
+Results: the job summary, the `emulator-results` artifact, and the branch
+`emulator-results/<branch>` (README.md with every check, `shots/`, `video/`, `logcat.txt`), which
+can be read on GitHub without downloading anything. These branches are overwritten on every run;
+delete old ones whenever you like.
+
+**Not covered:** the tiles in Android's Quick Settings shade (adding one, tapping or long-pressing
+it), Android's own settings pages that the app opens, the launcher shortcuts, and the
+notifications with their Reset button. They belong to the system UI, which the script can't drive
+reliably; check them by hand (list below). A possible later step is to start the popup and
+settings activities directly with `adb shell am start` where the manifest allows it.
+
+Add a flow under "App flows" in `scripts/emulator-flows.sh` for every fix a person can see. The
+helpers above it (`check_tap`, `check_text`, `check_no_text`, `check_setting`, `pref` for a
+DataStore value, `rotate`, `rec_start`/`rec_stop`) work for every app.
+
+To run them yourself, start an emulator (Android Studio → Device Manager), then from the
+repository root:
+
+```sh
+./gradlew assembleDebug
+bash scripts/emulator-flows.sh
+```
+
+The emulator on GitHub's runners is slow and sometimes stalls. When a check fails, look at its
+screenshot first: a screen that was still loading is a timing problem in the script (give
+`check_text` more seconds), not a bug in the app.
 
 ## Manual (on the phone)
 
 What automation can't check: how it looks and feels on a real device. For each pull request (before or after it is merged: merging only waits for green CI),
 install the debug APK (see README, "Testing a pull request") and follow the steps in the pull request
-description. In addition, check every now and then (always before a release):
+description. In addition, check every now and then (always before a release). The emulator
+tests' screenshots already show dark mode, rotation, Dutch and the largest text on an emulator;
+these checks are about how it looks on your own phone:
 
 - [ ] The app starts, and the changed screen looks right.
 - [ ] **Dark mode**: switch the phone's dark theme on/off. Text stays readable.
