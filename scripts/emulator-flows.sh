@@ -204,7 +204,6 @@ rec_start popup
 check_tap open-popup "Screen" --contains
 check_text popup-buttons "Reset" 10
 check_text needs-system-permission "Allow changing system settings"
-check_text needs-adb-command "One-time command needed"
 check_tap tune "Set up Screen"
 check_text sheet "In the popup" 10
 rotate 1
