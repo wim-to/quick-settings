@@ -28,7 +28,13 @@ None.
 
 # Visual pass
 
-Not done yet.
+62 emulator screenshots on `main`: light, dark, landscape, largest text, Dutch.
+
+| id | what | severity | status |
+| --- | --- | --- | --- |
+| QS-1 | The set-up sheet opened half: Done and "Use current" sat under the edge of the screen, and in landscape Done was out of sight. The sheet now opens in full; the emulator flow checks Done in landscape. | Medium | FIXED |
+
+Not judged: the single-setting sheets, the Private DNS list, the popup over another app.
 
 # Verified sound
 
