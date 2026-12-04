@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android's Settings cogwheel (Material "settings", without its centre hole) with a white lightning
-     bolt. Scaled 2.6x from 24dp, then 1.0331x about the centre (the shared padding of every app icon: the
+     bolt. Scaled 2.6x from 24dp, then 1.0331x about the centre (the padding this app's icons use: the
      furthest point is 26.3 units from the middle of the 108 canvas). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
