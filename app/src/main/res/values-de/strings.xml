@@ -118,4 +118,6 @@
     <string name="main_add_named">%1$s hinzufügen</string>
     <string name="preset_rows">Im Pop-up</string>
     <string name="preset_default">Standard</string>
+    <string name="section_expanded">Ausgeklappt</string>
+    <string name="section_collapsed">Eingeklappt</string>
 </resources>

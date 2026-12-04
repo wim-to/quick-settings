@@ -1,6 +1,7 @@
 package to.wim.quicksettings.ui.main
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,24 +29,14 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -53,13 +44,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -86,6 +75,15 @@ import to.wim.quicksettings.ui.iconOf
 import to.wim.quicksettings.ui.labelOf
 import to.wim.quicksettings.ui.theme.AppShapes
 import to.wim.quicksettings.ui.theme.AppTheme
+import to.wim.quicksettings.ui.theme.ChoiceButtons
+import to.wim.quicksettings.ui.theme.ChoiceSetting
+import to.wim.quicksettings.ui.theme.SettingsBlock
+import to.wim.quicksettings.ui.theme.SettingsScaffold
+import to.wim.quicksettings.ui.theme.SettingsSection
+import to.wim.quicksettings.ui.theme.SwitchSetting
+import to.wim.quicksettings.ui.theme.Tile
+import to.wim.quicksettings.ui.theme.TileDefaults
+import to.wim.quicksettings.ui.theme.TileItem
 import to.wim.quicksettings.ui.titleOf
 import to.wim.quicksettings.ui.valueText
 
@@ -129,8 +127,8 @@ private enum class Page { Home, Permissions, Instructions }
 /**
  * The launcher screen: a section per popup, its wide tile with the single tiles below, each drawn
  * like its Quick Settings tile. A tile opens its popup; its tune button sets it up and its plus
- * adds it. Permissions and instructions are pages behind the overflow menu; a banner points to
- * the permissions while one is missing. [setUpRequest] opens a tune sheet (from a popup's own
+ * adds it. Permissions and instructions are pages behind the overflow menu, each with a large
+ * title and a Back button; a banner points to the permissions while one is missing. [setUpRequest] opens a tune sheet (from a popup's own
  * tune button).
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -153,50 +151,73 @@ fun MainScreen(
         }
     }
     BackHandler(enabled = page != Page.Home) { page = Page.Home }
+    Box(modifier.fillMaxSize()) {
+        when (page) {
+            Page.Home ->
+                HomeScaffold(
+                    menuOpen = menuOpen,
+                    onMenuOpen = { menuOpen = it },
+                    onOpenPage = { page = it },
+                ) { HomePage(state, actions, onSetUp = { setUpKey = it.key }) { page = Page.Permissions } }
+            Page.Permissions ->
+                SettingsScaffold(
+                    title = stringResource(R.string.main_section_permissions),
+                    backLabel = stringResource(R.string.back),
+                    onBack = { page = Page.Home },
+                ) { item { PermissionsPage(state, actions) } }
+            Page.Instructions ->
+                SettingsScaffold(
+                    title = stringResource(R.string.main_section_instructions),
+                    backLabel = stringResource(R.string.back),
+                    onBack = { page = Page.Home },
+                ) { item { InstructionsPage(state) } }
+        }
+    }
+    SetUp.parse(setUpKey)?.let { setUp ->
+        // The sheet takes the page's tone, so its tiles stand out like they do on a page.
+        ModalBottomSheet(onDismissRequest = { setUpKey = null }, containerColor = MaterialTheme.colorScheme.surface) {
+            when (setUp) {
+                is SetUp.Popup -> PopupSheet(setUp.group, state, actions, onSetUp = { setUpKey = it.key }, onDone = { setUpKey = null })
+                is SetUp.Setting -> SettingSheet(setUp.setting, state, actions, onDone = { setUpKey = null })
+            }
+        }
+    }
+}
+
+/** The home page's frame: the app's name and the overflow menu with the two other pages. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HomeScaffold(
+    menuOpen: Boolean,
+    onMenuOpen: (Boolean) -> Unit,
+    onOpenPage: (Page) -> Unit,
+    content: @Composable () -> Unit,
+) {
     Scaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = {
-                    Text(
-                        stringResource(
-                            when (page) {
-                                Page.Home -> R.string.app_name
-                                Page.Permissions -> R.string.main_section_permissions
-                                Page.Instructions -> R.string.main_section_instructions
-                            },
-                        ),
-                    )
-                },
-                navigationIcon = {
-                    if (page != Page.Home) {
-                        IconButton(onClick = { page = Page.Home }) {
-                            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
-                        }
-                    }
-                },
+                title = { Text(stringResource(R.string.app_name)) },
                 actions = {
-                    if (page == Page.Home) {
-                        Box {
-                            IconButton(onClick = { menuOpen = true }) {
-                                Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.main_more))
-                            }
-                            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.main_section_permissions)) },
-                                    onClick = {
-                                        menuOpen = false
-                                        page = Page.Permissions
-                                    },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.main_section_instructions)) },
-                                    onClick = {
-                                        menuOpen = false
-                                        page = Page.Instructions
-                                    },
-                                )
-                            }
+                    Box {
+                        IconButton(onClick = { onMenuOpen(true) }) {
+                            Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.main_more))
+                        }
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { onMenuOpen(false) }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.main_section_permissions)) },
+                                onClick = {
+                                    onMenuOpen(false)
+                                    onOpenPage(Page.Permissions)
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.main_section_instructions)) },
+                                onClick = {
+                                    onMenuOpen(false)
+                                    onOpenPage(Page.Instructions)
+                                },
+                            )
                         }
                     }
                 },
@@ -211,21 +232,7 @@ fun MainScreen(
                 .wrapContentWidth(Alignment.CenterHorizontally)
                 .widthIn(max = 640.dp)
                 .padding(bottom = 32.dp),
-        ) {
-            when (page) {
-                Page.Home -> HomePage(state, actions, onSetUp = { setUpKey = it.key }) { page = Page.Permissions }
-                Page.Permissions -> PermissionsPage(state, actions)
-                Page.Instructions -> InstructionsPage(state)
-            }
-        }
-    }
-    SetUp.parse(setUpKey)?.let { setUp ->
-        ModalBottomSheet(onDismissRequest = { setUpKey = null }) {
-            when (setUp) {
-                is SetUp.Popup -> PopupSheet(setUp.group, state, actions, onSetUp = { setUpKey = it.key }, onDone = { setUpKey = null })
-                is SetUp.Setting -> SettingSheet(setUp.setting, state, actions, onDone = { setUpKey = null })
-            }
-        }
+        ) { content() }
     }
 }
 
@@ -245,9 +252,10 @@ private fun HomePage(
         ) {
             Text(
                 stringResource(titleOf(section.category)),
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(top = 8.dp).semantics { heading() },
+                // Lined up with the icon and name inside the tiles below.
+                modifier = Modifier.padding(start = 16.dp, top = 8.dp).semantics { heading() },
             )
             section.popup?.let { cards[it] }?.let { popup ->
                 val group = (popup.tile.kind as TileKind.Popup).group
@@ -350,7 +358,7 @@ private fun TileSurface(
     modifier: Modifier,
     content: @Composable () -> Unit,
 ) {
-    val container = if (card.active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest
+    val container = if (card.active) MaterialTheme.colorScheme.primary else TileDefaults.color
     val onContainer = if (card.active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
     val addedText = stringResource(if (card.added) R.string.main_tile_added else R.string.main_tile_not_added)
     val openLabel = stringResource(R.string.main_open_popup)
@@ -411,28 +419,41 @@ private fun PopupSheet(
 ) {
     val shown = state.defaults.rowsOf(group)
     SheetColumn(stringResource(titleOf(group))) {
-        SheetLabel(stringResource(R.string.preset_rows))
-        group.rows.forEach { row ->
-            val checked = row in shown
-            val canChange = !checked || shown.size > 1
-            val tracked = row.setting as? Tracked
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 56.dp)
-                        .toggleable(value = checked, enabled = canChange, role = Role.Checkbox) { actions.onShowRow(row, it) },
-            ) {
-                Checkbox(checked = checked, onCheckedChange = null, enabled = canChange)
-                Icon(painterResource(iconOf(row.setting)), contentDescription = null, modifier = Modifier.padding(horizontal = 16.dp))
-                Text(stringResource(titleOf(row.setting)), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                if (tracked != null) {
-                    IconButton(onClick = { onSetUp(SetUp.Setting(tracked)) }) {
+        SettingsSection(title = stringResource(R.string.preset_rows)) {
+            group.rows.forEach { row ->
+                val checked = row in shown
+                val canChange = !checked || shown.size > 1
+                val tracked = row.setting as? Tracked
+                Tile {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .toggleable(value = checked, enabled = canChange, role = Role.Checkbox) { actions.onShowRow(row, it) }
+                                .heightIn(min = 56.dp)
+                                .padding(start = 16.dp, end = 4.dp),
+                    ) {
+                        Checkbox(checked = checked, onCheckedChange = null, enabled = canChange)
                         Icon(
-                            painterResource(R.drawable.ic_tune),
-                            contentDescription = stringResource(R.string.main_set_up, stringResource(titleOf(tracked))),
+                            painterResource(iconOf(row.setting)),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp),
                         )
+                        Text(
+                            stringResource(titleOf(row.setting)),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f).padding(vertical = 8.dp),
+                        )
+                        if (tracked != null) {
+                            IconButton(onClick = { onSetUp(SetUp.Setting(tracked)) }) {
+                                Icon(
+                                    painterResource(R.drawable.ic_tune),
+                                    contentDescription = stringResource(R.string.main_set_up, stringResource(titleOf(tracked))),
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -452,42 +473,42 @@ private fun SettingSheet(
     val resources = LocalResources.current
     val default = state.defaults.of(setting)
     SheetColumn(stringResource(titleOf(setting))) {
-        SheetLabel(stringResource(R.string.preset_default))
-        when (setting) {
-            PrivateDnsSetting -> {
-                val options = listOf(PrivateDnsSetting.OFF, PrivateDnsSetting.AUTOMATIC) + state.hostnames.map(PrivateDnsSetting::hostnameValue)
-                val selected =
-                    options.firstOrNull { option ->
-                        default == option ||
-                            (default == PrivateDnsSetting.ANY_HOSTNAME && PrivateDnsSetting.hostnameOf(option) == state.dnsHostname)
+        SettingsSection(title = null) {
+            when (setting) {
+                PrivateDnsSetting -> {
+                    val options = listOf(PrivateDnsSetting.OFF, PrivateDnsSetting.AUTOMATIC) + state.hostnames.map(PrivateDnsSetting::hostnameValue)
+                    val selected =
+                        options.firstOrNull { option ->
+                            default == option ||
+                                (default == PrivateDnsSetting.ANY_HOSTNAME && PrivateDnsSetting.hostnameOf(option) == state.dnsHostname)
+                        }
+                    ChoiceSetting(
+                        title = stringResource(R.string.preset_default),
+                        options = options.map { valueText(resources, setting, it) },
+                        selected = options.indexOf(selected),
+                        onSelect = { actions.onSetDefault(setting, options[it]) },
+                        cancelLabel = stringResource(R.string.dialog_cancel),
+                        value = valueText(resources, setting, selected ?: default),
+                    )
+                }
+                is Toggle -> DefaultButtons(listOf(Toggle.OFF, Toggle.ON), default, { valueText(resources, setting, it) }) { actions.onSetDefault(setting, it) }
+                is Choice ->
+                    DefaultButtons(setting.options, default, { valueText(resources, setting, it, short = true) }) {
+                        actions.onSetDefault(setting, it)
                     }
-                Dropdown(
-                    label = stringResource(R.string.preset_default),
-                    selected = valueText(resources, setting, selected ?: default),
-                    options = options.map { valueText(resources, setting, it) to null },
-                    onSelect = { actions.onSetDefault(setting, options[it]) },
-                )
             }
-            is Toggle -> Segmented(listOf(Toggle.OFF, Toggle.ON), default, { valueText(resources, setting, it) }) { actions.onSetDefault(setting, it) }
-            is Choice ->
-                Segmented(setting.options, default, { valueText(resources, setting, it, short = true) }) { actions.onSetDefault(setting, it) }
-        }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp)
-                    .heightIn(min = 56.dp)
-                    .toggleable(value = state.defaults.notifies(setting), role = Role.Switch) { actions.onNotify(setting, it) },
-        ) {
-            Text(stringResource(R.string.panel_notify), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            Switch(checked = state.defaults.notifies(setting), onCheckedChange = null)
+            SwitchSetting(
+                title = stringResource(R.string.panel_notify),
+                summary = null,
+                checked = state.defaults.notifies(setting),
+                onCheckedChange = { actions.onNotify(setting, it) },
+            )
         }
         SheetButtons(onDone)
     }
 }
 
+/** A sheet's content: its title, lined up with the text inside the tiles below it. */
 @Composable
 private fun SheetColumn(
     title: String,
@@ -497,21 +518,15 @@ private fun SheetColumn(
         Modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+            .padding(bottom = 24.dp),
     ) {
-        Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(bottom = 8.dp).semantics { heading() })
+        Text(
+            title,
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(horizontal = TileDefaults.Margin + 16.dp).semantics { heading() },
+        )
         content()
     }
-}
-
-@Composable
-private fun SheetLabel(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(top = 8.dp, bottom = 8.dp).semantics { heading() },
-    )
 }
 
 @Composable
@@ -519,71 +534,27 @@ private fun SheetButtons(
     onDone: () -> Unit,
     start: @Composable () -> Unit = {},
 ) {
-    Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = TileDefaults.Margin, end = TileDefaults.Margin, top = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         start()
         Spacer(Modifier.weight(1f))
         Button(onClick = onDone) { Text(stringResource(R.string.panel_done)) }
     }
 }
 
-/** Two to four options as a segmented button, as in the popups. */
+/** A setting's default out of two to four options, as connected buttons like in the popups. */
 @Composable
-private fun Segmented(
+private fun DefaultButtons(
     options: List<String>,
     selected: String,
     text: (String) -> String,
     onSelect: (String) -> Unit,
 ) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        options.forEachIndexed { index, option ->
-            SegmentedButton(
-                selected = option == selected,
-                onClick = { onSelect(option) },
-                shape = SegmentedButtonDefaults.itemShape(index, options.size),
-            ) { Text(text(option), maxLines = 1) }
-        }
-    }
-}
-
-/** A choice from a menu: each option's text, with an optional second line. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun Dropdown(
-    label: String,
-    selected: String,
-    options: List<Pair<String, String?>>,
-    onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }, modifier = modifier) {
-        OutlinedTextField(
-            value = selected,
-            onValueChange = {},
-            readOnly = true,
-            singleLine = true,
-            label = { Text(label) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-            modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
-        )
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            options.forEachIndexed { index, (text, supporting) ->
-                DropdownMenuItem(
-                    text = {
-                        Column {
-                            Text(text)
-                            supporting?.let {
-                                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    },
-                    onClick = {
-                        expanded = false
-                        onSelect(index)
-                    },
-                )
-            }
-        }
+    SettingsBlock {
+        Text(stringResource(R.string.preset_default), style = MaterialTheme.typography.titleMedium)
+        ChoiceButtons(options = options.map(text), selected = options.indexOf(selected), onSelect = { onSelect(options[it]) })
     }
 }
 
@@ -617,24 +588,29 @@ private fun PermissionsPage(
     state: MainUiState,
     actions: MainActions,
 ) {
-    PermissionRow(
-        title = stringResource(R.string.main_permission_system),
-        text = stringResource(R.string.main_permission_system_text),
-        granted = state.permissions.system,
-        onAllow = actions.onAllowSystemSettings,
-    )
-    PermissionRow(
-        title = stringResource(R.string.main_permission_notifications),
-        text = stringResource(R.string.main_permission_notifications_text),
-        granted = state.permissions.notifications,
-        onAllow = actions.onAllowNotifications,
-    )
-    PermissionRow(
-        title = stringResource(R.string.main_permission_secure),
-        text = stringResource(R.string.main_permission_secure_text),
-        granted = state.permissions.secure,
-        onAllow = null,
-    )
+    SettingsSection(title = null) {
+        PermissionRow(
+            icon = R.drawable.ic_tile_display,
+            title = stringResource(R.string.main_permission_system),
+            text = stringResource(R.string.main_permission_system_text),
+            granted = state.permissions.system,
+            onAllow = actions.onAllowSystemSettings,
+        )
+        PermissionRow(
+            icon = R.drawable.ic_notifications,
+            title = stringResource(R.string.main_permission_notifications),
+            text = stringResource(R.string.main_permission_notifications_text),
+            granted = state.permissions.notifications,
+            onAllow = actions.onAllowNotifications,
+        )
+        PermissionRow(
+            icon = R.drawable.ic_code,
+            title = stringResource(R.string.main_permission_secure),
+            text = stringResource(R.string.main_permission_secure_text),
+            granted = state.permissions.secure,
+            onAllow = null,
+        )
+    }
     AdbGuide(state.adbCommand, actions)
 }
 
@@ -644,17 +620,8 @@ private fun AdbGuide(
     command: String,
     actions: MainActions,
 ) {
-    Surface(
-        shape = AppShapes.Group,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(
-                stringResource(R.string.main_adb_title),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { heading() },
-            )
+    SettingsSection(title = stringResource(R.string.main_adb_title)) {
+        SettingsBlock {
             Text(stringResource(R.string.main_adb_what), style = MaterialTheme.typography.bodyMedium)
             OutlinedButton(onClick = actions.onOpenPlatformTools) {
                 Icon(painterResource(R.drawable.ic_open_in_new), contentDescription = null, modifier = Modifier.size(18.dp))
@@ -689,40 +656,24 @@ private fun AdbGuide(
 
 @Composable
 private fun InstructionsPage(state: MainUiState) {
-    Guide(stringResource(R.string.main_guide_tiles_title))
-    NumberedSteps(
-        GuideSteps.split(stringResource(if (state.canAddTilesHere) R.string.main_guide_tiles_steps else R.string.main_guide_tiles_steps_edit)),
-        StepsPadding,
+    Guide(
+        stringResource(R.string.main_guide_tiles_title),
+        stringResource(if (state.canAddTilesHere) R.string.main_guide_tiles_steps else R.string.main_guide_tiles_steps_edit),
     )
-    Guide(stringResource(R.string.main_guide_defaults_title))
-    NumberedSteps(GuideSteps.split(stringResource(R.string.main_guide_defaults_steps)), StepsPadding)
+    Guide(stringResource(R.string.main_guide_defaults_title), stringResource(R.string.main_guide_defaults_steps))
 }
 
 // ---- Shared pieces -------------------------------------------------------------------------
 
-private val StepsPadding = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-
-/** A heading inside a section. */
+/** One guide: its name as the section label, its steps on a tile. */
 @Composable
-private fun Guide(title: String) {
-    Text(
-        title,
-        style = MaterialTheme.typography.titleMedium,
-        modifier =
-            Modifier
-                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)
-                .semantics { heading() },
-    )
-}
-
-@Composable
-private fun Body(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-    )
+private fun Guide(
+    title: String,
+    steps: String,
+) {
+    SettingsSection(title = title) {
+        SettingsBlock { NumberedSteps(GuideSteps.split(steps)) }
+    }
 }
 
 /** Steps with a number in a primary-coloured circle, like Snoozer's guides. */
@@ -758,17 +709,20 @@ private fun NumberedSteps(
     }
 }
 
+/** A permission as a tile: what it is for, and a check once allowed or the button that allows it. */
 @Composable
 private fun PermissionRow(
+    @DrawableRes icon: Int,
     title: String,
     text: String,
     granted: Boolean,
     onAllow: (() -> Unit)?,
 ) {
-    ListItem(
-        headlineContent = { Text(title) },
-        supportingContent = { Text(text) },
-        trailingContent = {
+    TileItem(
+        title = title,
+        summary = text,
+        leading = { Icon(painterResource(icon), contentDescription = null) },
+        trailing = {
             when {
                 granted ->
                     Icon(
@@ -779,7 +733,6 @@ private fun PermissionRow(
                 onAllow != null -> FilledTonalButton(onClick = onAllow) { Text(stringResource(R.string.setup_system_button)) }
             }
         },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
     )
 }
 

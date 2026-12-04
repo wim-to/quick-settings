@@ -2,10 +2,12 @@ package to.wim.quicksettings.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 
 /**
  * The app's theme: Android's own Material 3 colours (from the wallpaper, like Quick Settings),
@@ -19,6 +21,11 @@ fun AppTheme(
     val context = LocalContext.current
     MaterialTheme(
         colorScheme = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context),
+        typography = AppTypography,
         content = content,
     )
 }
+
+/** Material's type scale, with bold screen titles (top bars, sheets, the popups). */
+private val AppTypography: Typography =
+    with(Typography()) { copy(titleLarge = titleLarge.copy(fontWeight = FontWeight.SemiBold)) }

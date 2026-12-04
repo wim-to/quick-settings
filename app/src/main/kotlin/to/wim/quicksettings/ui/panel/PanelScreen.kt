@@ -32,7 +32,6 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -69,6 +68,9 @@ import to.wim.quicksettings.settings.Tracked
 import to.wim.quicksettings.ui.iconOf
 import to.wim.quicksettings.ui.theme.AppShapes
 import to.wim.quicksettings.ui.theme.AppTheme
+import to.wim.quicksettings.ui.theme.SettingSwitch
+import to.wim.quicksettings.ui.theme.TileDefaults
+import to.wim.quicksettings.ui.theme.tilePosition
 import to.wim.quicksettings.ui.titleOf
 import to.wim.quicksettings.ui.valueText
 
@@ -112,26 +114,15 @@ class PanelActions(
 )
 
 private val DialogShape = RoundedCornerShape(28.dp)
-private val Outer = 24.dp
-private val Inner = 4.dp
-
-/** Corners of a row in a group: rounded on the outside, nearly square where rows meet. */
-private fun rowShape(
-    index: Int,
-    count: Int,
-) = RoundedCornerShape(
-    topStart = if (index == 0) Outer else Inner,
-    topEnd = if (index == 0) Outer else Inner,
-    bottomStart = if (index == count - 1) Outer else Inner,
-    bottomEnd = if (index == count - 1) Outer else Inner,
-)
 
 /** A row's content, drawn in a shape the list decides. */
 private typealias RowContent = @Composable (Shape) -> Unit
 
 /**
- * The popup: a title, one group of rows (a setting that differs from its default is highlighted,
- * like the connected network in the Internet dialog), and Settings / Reset / Done at the bottom.
+ * The popup: a title, one group of rows shaped like the app's tiles (a setting that differs from
+ * its default is highlighted, like the connected network in the Internet dialog), and Settings /
+ * Reset / Done at the bottom. The window is a floating one, so it takes surfaceContainer to stand
+ * apart from what is behind it, and its rows the tone above that.
  * The tune button opens the popup's setup on the main screen.
  */
 @Composable
@@ -162,8 +153,8 @@ fun PanelScreen(
             SetupCards(state, actions)
 
             val rows: List<RowContent> = liveRows(state, actions) { addingHostname = true }
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                rows.forEachIndexed { index, row -> row(rowShape(index, rows.size)) }
+            Column(verticalArrangement = Arrangement.spacedBy(TileDefaults.Gap)) {
+                rows.forEachIndexed { index, row -> row(TileDefaults.shape(tilePosition(index, rows.size))) }
             }
 
             Row(
@@ -192,7 +183,7 @@ private fun Header(
     Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
         Text(
             text = title,
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 48.dp),
         )
@@ -431,7 +422,7 @@ private fun SwitchContent(
         Icon(painterResource(icon), contentDescription = null)
         Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(horizontal = 16.dp))
         // The row handles the click, so the switch itself only shows the state.
-        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+        SettingSwitch(checked = checked, enabled = enabled)
     }
 }
 
@@ -491,7 +482,7 @@ private fun LevelRow(
         ) {
             Icon(painterResource(iconOf(level)), contentDescription = null)
             Column(Modifier.weight(1f).padding(start = 16.dp)) {
-                Text(stringResource(titleOf(level)), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+                Text(stringResource(titleOf(level)), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
                 Slider(
                     value = position,
                     onValueChange = { actions.onLevel(level, it) },

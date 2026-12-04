@@ -2,6 +2,23 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-04: Grouped look: rows on tiles, bold titles
+
+The owner liked the look of another app of theirs (rows on rounded tiles, bold titles) and asked
+for it in this app, keeping its colours (Android's dynamic colours) and its icon. Permissions and
+Instructions are now pages with a large bold title and a Back arrow in a round container; their
+rows, the adb guide and the numbered steps sit on tiles in `surfaceContainer` (20dp outer
+corners, 4dp between tiles, 2dp apart). The tune sheets use the same tiles. The Private DNS
+default was a dropdown text field and is now a row that opens a list; the other defaults stay
+connected buttons. Switches show a check while on. The tiles on the home page went from
+`surfaceContainerHighest` to `surfaceContainer`, and group corners from 24dp to 20dp, also in the
+popups. Nothing was added, removed or renamed, and no new library: the kit files in `ui/theme/`
+(`Tiles.kt`, `TilePosition.kt`, `TopBars.kt`, `SettingsKit.kt`) use only stable Material 3
+components. The app has no settings screen, so nothing was split into pages. Details are in
+`docs/design.md`, "Grouped look". Rejected: giving the popups the page colour with tiles one tone
+up (a popup floats over another app and would hardly stand apart in the dark theme), and the
+experimental Material 3 Expressive list components (the same look is possible with stable ones).
+
 ## 2026-12-04: No shared DESIGN.md; this app's decisions stay in this app
 
 `DESIGN.md` was a copy of design rules shared with the sibling apps, and choices made while
