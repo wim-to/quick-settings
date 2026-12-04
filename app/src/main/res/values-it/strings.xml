@@ -122,4 +122,6 @@
     <string name="main_add_named">Aggiungi %1$s</string>
     <string name="preset_rows">Nel popup</string>
     <string name="preset_default">Predefinito</string>
+    <string name="section_expanded">Espanso</string>
+    <string name="section_collapsed">Compresso</string>
 </resources>

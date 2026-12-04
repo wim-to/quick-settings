@@ -122,4 +122,6 @@
     <string name="main_add_named">Ajouter %1$s</string>
     <string name="preset_rows">Dans la fenêtre</string>
     <string name="preset_default">Par défaut</string>
+    <string name="section_expanded">Développé</string>
+    <string name="section_collapsed">Réduit</string>
 </resources>

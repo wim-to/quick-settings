@@ -78,15 +78,25 @@ class SettingsRepository(
     ) {
         if ((tile in addedTiles.value) == added) return
         scope.launch {
-            device.edit { prefs ->
-                val now = prefs[ADDED_TILES].orEmpty()
-                prefs[ADDED_TILES] = if (added) now + tile.name else now - tile.name
+            writing {
+                device.edit { prefs ->
+                    val now = prefs[ADDED_TILES].orEmpty()
+                    prefs[ADDED_TILES] = if (added) now + tile.name else now - tile.name
+                }
             }
         }
     }
 
     private fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
-        scope.launch { settings.edit(block) }
+        scope.launch { writing { settings.edit(block) } }
+    }
+
+    /** A write that fails (the phone's storage is full) is dropped instead of crashing the app. */
+    private suspend fun writing(write: suspend () -> Unit) {
+        try {
+            write()
+        } catch (_: IOException) {
+        }
     }
 
     /**

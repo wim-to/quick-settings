@@ -15,8 +15,8 @@ Quick Settings (formerly Screener) is Snoozer's sister app.
 - Tile and notification icons are Material 3 icons: `smartphone` (Screen tile), `dns` (Private
   DNS tile and notification), `brightness_medium` and `timer` (the display notifications).
 - Signature element: the Screen popup, laid out like Android's Quick Settings Internet dialog: a
-  centred title, one group of rows (24dp outer corners, 4dp where rows meet,
-  2dp apart), manual brightness highlighted in `primaryContainer` like the connected network (the other
+  centred bold title, one group of rows shaped like the app's tiles (20dp outer corners, 4dp
+  where rows meet, 2dp apart), manual brightness highlighted in `primaryContainer` like the connected network (the other
   rows are never highlighted: their control already shows the state). The screen timeout is a
   segmented button `1 min | 30 min` (neither selected for another value, shown as text),
   always-on display and tap to wake are switches,
@@ -24,16 +24,49 @@ Quick Settings (formerly Screener) is Snoozer's sister app.
   dialog, in a floating window that dims the app behind it. It appears without an opening
   animation: Android is still closing the shade at that moment, and both movements together
   looked like a flash.
-- Main screen: a section per popup under a heading (Title Small in `primary`), its wide tile
+- Main screen: a section per popup under a heading (Label Large in `primary`, lined up with the
+  icons in the tiles), its wide tile
   above its single tiles in two columns, all shaped like Quick Settings tiles (`AppShapes.Item`,
-  lit in `primary`) and showing only their name; a wide tile also lists the settings its popup
+  `surfaceContainer`, lit in `primary`) and showing only their name; a wide tile also lists the settings its popup
   bundles (Body Small, at most two lines). Each tile has a tune button (opens a
-  `ModalBottomSheet`: a popup's rows with checkboxes, or a setting's default as segmented
-  buttons and its notification switch) and a plus (a check once added). Permissions (with the adb steps) and Instructions are pages behind the overflow menu.
+  `ModalBottomSheet`: a popup's rows with checkboxes, or a setting's default as connected
+  buttons and its notification switch; see "Grouped look") and a plus (a check once added). Permissions (with the adb steps) and Instructions are pages behind the overflow menu.
   Steps are numbered in primary-coloured circles, like Snoozer's guides. No settings, so no Theme or Dynamic color choice: it follows the
   phone's light/dark setting and always uses dynamic colours.
 - Setup needed (a permission missing) shows as a `tertiaryContainer` card above the popup's
   rows, and the rows it unlocks are disabled; the popup still works for the rest. The main
   screen shows the missing permission with an Allow button or the adb steps.
-- Design kit: only `Shapes.kt`. No navigation, loading or empty screens, so the app has no other
-  kit files.
+- Design kit (`ui/theme/`): `Shapes.kt`, `Tiles.kt` and `TilePosition.kt` (tiles and groups),
+  `TopBars.kt` (large bold title, Back button) and `SettingsKit.kt` (pages, sections, switch,
+  choice rows). No loading or empty screens, so the app has no kit files for those.
+
+## Grouped look
+
+The owner liked the look of another app of theirs (rows on rounded tiles, bold titles) and asked
+for it here, with this app's own colours and icon (2026-12-04).
+
+- Tiles: rows and blocks of content sit on tiles in `surfaceContainer` on the lighter page
+  (`surface`). Tiles that belong together form a group: 20dp corners on the outside, 4dp between
+  two tiles, 2dp apart, 16dp from the edge of the screen. No divider lines.
+- Text: row titles are Title Medium. A section label is Label Large in `primary` and starts
+  where the text inside the tiles starts. Screen titles are bold (Title Large SemiBold in the
+  theme): the home bar, the sheets and the popups.
+- Permissions and Instructions are pages with a large bold title that shrinks into the bar on
+  scroll, and a Back arrow in a round container. The three dots on the home page stay a plain
+  icon button.
+  - Permissions: one group with the three permissions (each with an icon, what it is for, and a
+    check once allowed or the Allow button), then "Grant it with adb" as a section with the
+    guide on one tile.
+  - Instructions: each guide is a section, its numbered steps on one tile.
+- Tune sheets take the page colour (`surface`), so their tiles look the same as on a page. A
+  popup's sheet lists its rows as one group under "In the popup". A setting's sheet is one
+  group: the default, then "Notification while changed" as a switch row.
+- A default with two to four options is a row of connected buttons. The Private DNS default can
+  have more (every saved hostname), so it is a row that shows the value and opens a list to
+  pick from. No dropdown text fields.
+- Switches show a check in the thumb while on.
+- The popups keep their own two tones: the window in `surfaceContainer` and its rows in
+  `surfaceContainerHighest`. A popup floats over another app, dimmed behind it, and in the dark
+  theme a window in the page colour would hardly stand apart. Its rows use the tile shape.
+- The app has no settings screen, so there is no settings list to split into pages.
+- Only stable Material 3 components.

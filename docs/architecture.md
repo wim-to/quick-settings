@@ -95,7 +95,8 @@ app/src/main/kotlin/<package>/
   ui/Labels.kt             Names, icons and value texts of settings, popups and tiles.
   ui/main/                 The main screen: MainActivity (state, permissions) and MainScreen (Compose).
   ui/panel/                The popups: PanelActivity (state) and PanelScreen (Compose).
-  ui/theme/                Theme.kt (Android's dynamic colours), Shapes.kt (shared kit).
+  ui/theme/                Theme.kt (Android's dynamic colours, bold titles) and the design kit:
+                           Shapes, Tiles, TilePosition (tested), TopBars, SettingsKit.
 app/src/main/res/
   values/strings.xml       All user-visible text (English, the default).
   values-xx/strings.xml    Dutch, French, German, Spanish and Italian. Every string must exist in every language.
