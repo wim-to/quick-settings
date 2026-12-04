@@ -40,6 +40,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -175,7 +176,12 @@ fun MainScreen(
     }
     SetUp.parse(setUpKey)?.let { setUp ->
         // The sheet takes the page's tone, so its tiles stand out like they do on a page.
-        ModalBottomSheet(onDismissRequest = { setUpKey = null }, containerColor = MaterialTheme.colorScheme.surface) {
+        // Opened in full: half open, Done sat under the edge of the screen.
+        ModalBottomSheet(
+            onDismissRequest = { setUpKey = null },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = MaterialTheme.colorScheme.surface,
+        ) {
             when (setUp) {
                 is SetUp.Popup -> PopupSheet(setUp.group, state, actions, onSetUp = { setUpKey = it.key }, onDone = { setUpKey = null })
                 is SetUp.Setting -> SettingSheet(setUp.setting, state, actions, onDone = { setUpKey = null })

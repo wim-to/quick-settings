@@ -208,6 +208,9 @@ check_tap tune "Set up Screen"
 check_text sheet "In the popup" 10
 rotate 1
 check_text landscape-keeps-sheet "In the popup"
+# The screen is too short for the whole sheet in landscape: scrolling it brings Done into view.
+adb shell input swipe 1200 800 1200 250 300; sleep 1
+check_text landscape-done "Done"
 rotate 0
 check_text portrait-keeps-sheet "In the popup"
 check_tap row-off "Tap to wake" --contains
