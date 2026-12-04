@@ -176,7 +176,7 @@ fun MainScreen(
     }
     SetUp.parse(setUpKey)?.let { setUp ->
         // The sheet takes the page's tone, so its tiles stand out like they do on a page.
-        // Opened in full: half open, Done sat under the edge of the screen, and in landscape out of sight.
+        // Opened in full: half open, Done sat under the edge of the screen.
         ModalBottomSheet(
             onDismissRequest = { setUpKey = null },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
