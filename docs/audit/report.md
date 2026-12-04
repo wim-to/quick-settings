@@ -32,7 +32,7 @@ None.
 
 | id | what | severity | status |
 | --- | --- | --- | --- |
-| QS-1 | The set-up sheet opened half: Done and "Use current" sat under the edge of the screen, and in landscape Done was out of sight. The sheet now opens in full; the emulator flow checks Done in landscape. | Medium | FIXED |
+| QS-1 | The set-up sheet opened half: Done and "Use current" sat under the edge of the screen, and in landscape Done was out of sight. The sheet now opens in full, which puts both buttons on the screen in portrait. In landscape the screen is too short for the whole sheet: it scrolls to Done, and the emulator flow checks that. | Medium | FIXED |
 
 Not judged: the single-setting sheets, the Private DNS list, the popup over another app.
 
