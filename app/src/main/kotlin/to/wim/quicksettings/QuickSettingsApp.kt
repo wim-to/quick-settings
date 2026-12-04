@@ -49,7 +49,11 @@ class QuickSettingsApp : Application() {
             contentResolver.registerContentObserver(AndroidRawSettings.uri(table, key), false, observer)
         }
         // Once: settings new in this version start out at how the phone has them now.
-        if (!repository.defaults.value.seeded) repository.setDefaults(controller.seedDefaults())
+        // Checked again against what is stored: a slow first read looks unseeded, and seeding over
+        // it would replace the user's saved choices.
+        if (!repository.defaults.value.seeded) {
+            repository.update { stored -> if (stored.seeded) stored else controller.seedDefaults(stored) }
+        }
         // A changed default can light up or clear a notification.
         scope.launch { repository.defaults.drop(1).collect { sync() } }
     }
