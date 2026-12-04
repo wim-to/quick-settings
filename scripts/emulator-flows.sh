@@ -208,6 +208,8 @@ check_tap tune "Set up Screen"
 check_text sheet "In the popup" 10
 rotate 1
 check_text landscape-keeps-sheet "In the popup"
+# Opened in full: Done is on the screen in landscape too (it sat under the edge when the sheet opened half).
+check_text landscape-done "Done"
 rotate 0
 check_text portrait-keeps-sheet "In the popup"
 check_tap row-off "Tap to wake" --contains
