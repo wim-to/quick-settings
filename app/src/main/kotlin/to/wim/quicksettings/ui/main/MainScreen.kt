@@ -26,6 +26,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -630,9 +631,13 @@ private fun AdbGuide(
     SettingsSection(title = stringResource(R.string.main_adb_title)) {
         SettingsBlock {
             Text(stringResource(R.string.main_adb_what), style = MaterialTheme.typography.bodyMedium)
-            OutlinedButton(onClick = actions.onOpenPlatformTools) {
-                Icon(painterResource(R.drawable.ic_open_in_new), contentDescription = null, modifier = Modifier.size(18.dp))
-                Text(stringResource(R.string.main_adb_download), modifier = Modifier.padding(start = 8.dp))
+            OutlinedButton(
+                onClick = actions.onOpenPlatformTools,
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+            ) {
+                Icon(painterResource(R.drawable.ic_open_in_new), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                Text(stringResource(R.string.main_adb_download), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
             }
             NumberedSteps(GuideSteps.split(stringResource(R.string.main_adb_steps)))
             SelectionContainer {
