@@ -33,8 +33,9 @@ Quick Settings (formerly Screener) is Snoozer's sister app.
   buttons and its notification switch; see "Grouped look") and a plus (a check once added). Permissions (with the adb steps) and Instructions are pages behind the overflow menu.
   Steps are numbered in primary-coloured circles, like Snoozer's guides. No settings, so no Theme or Dynamic color choice: it follows the
   phone's light/dark setting and always uses dynamic colours.
-- Setup needed (a permission missing) shows as a `tertiaryContainer` card above the popup's
-  rows, and the rows it unlocks are disabled; the popup still works for the rest. The main
+- Setup needed (a permission missing) shows as a `secondaryContainer` card above the popup's
+  rows (the same tone as the main screen's permission banner; it was `tertiaryContainer` until
+  2026-12-05, a second colour for the same notice), and the rows it unlocks are disabled; the popup still works for the rest. The main
   screen shows the missing permission with an Allow button or the adb steps.
 - Design kit (`ui/theme/`): `Shapes.kt`, `Tiles.kt` and `TilePosition.kt` (tiles and groups),
   `TopBars.kt` (large bold title, Back button) and `SettingsKit.kt` (pages, sections, switch,
@@ -57,13 +58,20 @@ for it here, with this app's own colours and icon (2026-12-04).
   - Permissions: one group with the three permissions (each with an icon, what it is for, and a
     check once allowed or the Allow button), then "Grant it with adb" as a section with the
     guide on one tile.
-  - Instructions: each guide is a section, its numbered steps on one tile.
+  - Instructions: each guide is a section, its numbered steps on one tile. The page opens with a
+    drawing of Android's Quick Settings (`ui/theme/QuickSettingsIllustration.kt`): the top of a
+    phone with four tiles, three of them this app's in the primary colour. It is the one
+    illustration in the app, because adding tiles happens outside it; it is drawn with the
+    theme's colour roles and hidden from screen readers.
 - Tune sheets take the page colour (`surface`), so their tiles look the same as on a page. A
   popup's sheet lists its rows as one group under "In the popup". A setting's sheet is one
   group: the default, then "Notification while changed" as a switch row.
 - A default with two to four options is a row of connected buttons. The Private DNS default can
   have more (every saved hostname), so it is a row that shows the value and opens a list to
   pick from. No dropdown text fields.
+- Where connected buttons get less than 112dp each (scaled with the text size; a three-way choice in a tile popup), they
+  use 8dp side padding and the chosen one shows only its fill, without the check, so a word
+  never breaks in the middle ("Port-rait" before 2026-12-05).
 - Switches show a check in the thumb while on.
 - The popups keep their own two tones: the window in `surfaceContainer` and its rows in
   `surfaceContainerHighest`. A popup floats over another app, dimmed behind it, and in the dark
