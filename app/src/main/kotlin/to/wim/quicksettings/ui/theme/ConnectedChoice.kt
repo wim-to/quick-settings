@@ -20,6 +20,7 @@ import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -58,7 +59,7 @@ fun <T> ConnectedChoice(
         // Material's 24dp padding, so the words broke mid-word ("Port-rait"). There the buttons get
         // less padding and the chosen one shows only its fill, no check.
         val gaps = ButtonGroupDefaults.ConnectedSpaceBetween * (options.size - 1)
-        val narrow = fill && (maxWidth - gaps) / options.size < NarrowButtonWidth
+        val narrow = fill && (maxWidth - gaps) / options.size < NarrowButtonWidth * LocalDensity.current.fontScale
         Row(
             Modifier.fillMaxWidth().selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
