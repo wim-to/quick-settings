@@ -33,8 +33,9 @@ Quick Settings (formerly Screener) is Snoozer's sister app.
   buttons and its notification switch; see "Grouped look") and a plus (a check once added). Permissions (with the adb steps) and Instructions are pages behind the overflow menu.
   Steps are numbered in primary-coloured circles, like Snoozer's guides. No settings, so no Theme or Dynamic color choice: it follows the
   phone's light/dark setting and always uses dynamic colours.
-- Setup needed (a permission missing) shows as a `tertiaryContainer` card above the popup's
-  rows, and the rows it unlocks are disabled; the popup still works for the rest. The main
+- Setup needed (a permission missing) shows as a `secondaryContainer` card above the popup's
+  rows (the same tone as the main screen's permission banner; it was `tertiaryContainer` until
+  2026-12-05, a second colour for the same notice), and the rows it unlocks are disabled; the popup still works for the rest. The main
   screen shows the missing permission with an Allow button or the adb steps.
 - Design kit (`ui/theme/`): `Shapes.kt`, `Tiles.kt` and `TilePosition.kt` (tiles and groups),
   `TopBars.kt` (large bold title, Back button) and `SettingsKit.kt` (pages, sections, switch,
