@@ -57,7 +57,11 @@ for it here, with this app's own colours and icon (2026-12-04).
   - Permissions: one group with the three permissions (each with an icon, what it is for, and a
     check once allowed or the Allow button), then "Grant it with adb" as a section with the
     guide on one tile.
-  - Instructions: each guide is a section, its numbered steps on one tile.
+  - Instructions: each guide is a section, its numbered steps on one tile. The page opens with a
+    drawing of Android's Quick Settings (`ui/theme/QuickSettingsIllustration.kt`): the top of a
+    phone with four tiles, three of them this app's in the primary colour. It is the one
+    illustration in the app, because adding tiles happens outside it; it is drawn with the
+    theme's colour roles and hidden from screen readers.
 - Tune sheets take the page colour (`surface`), so their tiles look the same as on a page. A
   popup's sheet lists its rows as one group under "In the popup". A setting's sheet is one
   group: the default, then "Notification while changed" as a switch row.

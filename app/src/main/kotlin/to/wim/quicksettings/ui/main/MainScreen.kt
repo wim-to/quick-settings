@@ -78,6 +78,7 @@ import to.wim.quicksettings.ui.theme.AppShapes
 import to.wim.quicksettings.ui.theme.AppTheme
 import to.wim.quicksettings.ui.theme.ChoiceButtons
 import to.wim.quicksettings.ui.theme.ChoiceSetting
+import to.wim.quicksettings.ui.theme.QuickSettingsIllustration
 import to.wim.quicksettings.ui.theme.SettingsBlock
 import to.wim.quicksettings.ui.theme.SettingsScaffold
 import to.wim.quicksettings.ui.theme.SettingsSection
@@ -662,6 +663,15 @@ private fun AdbGuide(
 
 @Composable
 private fun InstructionsPage(state: MainUiState) {
+    QuickSettingsIllustration(
+        tileIcons =
+            listOf(
+                painterResource(R.drawable.ic_stay_awake),
+                null,
+                painterResource(R.drawable.ic_sound),
+                painterResource(R.drawable.ic_rotation),
+            ),
+    )
     Guide(
         stringResource(R.string.main_guide_tiles_title),
         stringResource(if (state.canAddTilesHere) R.string.main_guide_tiles_steps else R.string.main_guide_tiles_steps_edit),
