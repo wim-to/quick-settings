@@ -68,6 +68,9 @@ for it here, with this app's own colours and icon (2026-12-04).
 - A default with two to four options is a row of connected buttons. The Private DNS default can
   have more (every saved hostname), so it is a row that shows the value and opens a list to
   pick from. No dropdown text fields.
+- Where connected buttons get less than 112dp each (a three-way choice in a tile popup), they
+  use 8dp side padding and the chosen one shows only its fill, without the check, so a word
+  never breaks in the middle ("Port-rait" before 2026-12-05).
 - Switches show a check in the thumb while on.
 - The popups keep their own two tones: the window in `surfaceContainer` and its rows in
   `surfaceContainerHighest`. A popup floats over another app, dimmed behind it, and in the dark
