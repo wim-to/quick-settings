@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -74,7 +75,7 @@ fun <T> ConnectedChoice(
                     enabled = enabled,
                     colors = connectedChoiceColors(),
                     shapes = connectedShapes(index, options.size),
-                    contentPadding = if (narrow) PaddingValues(horizontal = 8.dp) else ToggleButtonDefaults.ContentPadding,
+                    contentPadding = if (narrow) PaddingValues(horizontal = 8.dp) else ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
                 ) {
                     val painter = icon?.invoke(option) ?: if (chosen && !iconOnly && !narrow) painterResource(R.drawable.ic_check) else null
                     if (painter != null) {
