@@ -2,6 +2,19 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-05: Subtext under settings rows
+
+The owner approved one rule for the line under a row's title (written in `CLAUDE.md`, "Subtext
+under settings rows"): value rows show the value, rows that open a page show its state or nothing,
+switch and action rows only explain a consequence, where data goes or an unknown term, in one
+short sentence, and longer text goes in a footer or on the page. This app has no settings screen,
+so it was applied to the rows in `MainScreen.kt`. Default (value shown) and Notification while
+changed (no subtext) already followed it. The only change: the "Write secure settings" permission
+lost its second sentence ("Only a computer can grant this"), which the adb section below it says
+anyway. Left as they are: the popup tiles list the settings they hold (a deliberate choice, #25;
+they are launcher tiles rather than settings rows, so the owner may decide whether "3 of 5 shown"
+should replace the list). Source: Android's settings pattern and settings guidelines.
+
 ## 2026-12-04: Grouped look: rows on tiles, bold titles
 
 The owner liked the look of another app of theirs (rows on rounded tiles, bold titles) and asked

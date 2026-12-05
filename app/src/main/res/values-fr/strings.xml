@@ -48,7 +48,7 @@
     <string name="main_permission_notifications">Notifications</string>
     <string name="main_permission_notifications_text">Affiche un paramètre modifié, avec un bouton pour le rétablir</string>
     <string name="main_permission_secure">Écrire les paramètres sécurisés</string>
-    <string name="main_permission_secure_text">Pour l\'écran toujours activé, appuyer pour réactiver, les couleurs, les notifications pop-up, les options pour les développeurs et le DNS privé. Seul un ordinateur peut l\'accorder.</string>
+    <string name="main_permission_secure_text">Pour l\'écran toujours activé, appuyer pour réactiver, les couleurs, les notifications pop-up, les options pour les développeurs et le DNS privé.</string>
     <string name="main_granted">Autorisé</string>
     <string name="main_adb_title">L’accorder avec adb</string>
     <string name="main_adb_steps">Sur votre téléphone, ouvrez Paramètres › À propos du téléphone et appuyez sept fois sur Numéro de build pour activer les Options pour les développeurs.\nOuvrez Paramètres › Système › Options pour les développeurs et activez Débogage USB.\nConnectez votre téléphone à un ordinateur équipé des outils de plate-forme Android (adb) et autorisez le débogage USB quand le téléphone le demande.\nAppuyez sur Copier, envoyez la commande à l\'ordinateur et exécutez-la dans une fenêtre de commande :</string>

@@ -48,7 +48,7 @@
     <string name="main_permission_notifications">Notifiche</string>
     <string name="main_permission_notifications_text">Mostra un’impostazione modificata, con un pulsante per annullarla</string>
     <string name="main_permission_secure">Scrivere impostazioni protette</string>
-    <string name="main_permission_secure_text">Per display sempre attivo, tocca per riattivare, colori, notifiche popup, opzioni sviluppatore e DNS privato. Solo un computer può concederla.</string>
+    <string name="main_permission_secure_text">Per display sempre attivo, tocca per riattivare, colori, notifiche popup, opzioni sviluppatore e DNS privato.</string>
     <string name="main_granted">Consentito</string>
     <string name="main_adb_title">Concederlo con adb</string>
     <string name="main_adb_steps">Sul telefono apri Impostazioni › Informazioni sullo smartphone e tocca sette volte Numero build per attivare le Opzioni sviluppatore.\nApri Impostazioni › Sistema › Opzioni sviluppatore e attiva Debug USB.\nCollega il telefono a un computer con gli strumenti della piattaforma Android (adb) e consenti il debug USB quando il telefono lo chiede.\nTocca Copia, invia il comando al computer ed eseguilo lì in una finestra dei comandi:</string>

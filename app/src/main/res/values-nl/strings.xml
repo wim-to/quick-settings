@@ -44,7 +44,7 @@
     <string name="main_permission_notifications">Meldingen</string>
     <string name="main_permission_notifications_text">Toont een gewijzigde instelling, met een knop om ze terug te zetten</string>
     <string name="main_permission_secure">Beveiligde instellingen schrijven</string>
-    <string name="main_permission_secure_text">Voor scherm altijd aan, tikken om te activeren, kleuren, pop-upmeldingen, ontwikkelaarsopties en privé-DNS. Alleen een computer kan dit toestaan.</string>
+    <string name="main_permission_secure_text">Voor scherm altijd aan, tikken om te activeren, kleuren, pop-upmeldingen, ontwikkelaarsopties en privé-DNS.</string>
     <string name="main_granted">Toegestaan</string>
     <string name="main_adb_title">Toestaan met adb</string>
     <string name="main_adb_steps">Open op je telefoon Instellingen › Over de telefoon en tik zeven keer op Buildnummer om Ontwikkelaarsopties aan te zetten.\nOpen Instellingen › Systeem › Ontwikkelaarsopties en zet USB-foutopsporing aan.\nVerbind je telefoon met een computer met de platformtools van Android (adb) en sta USB-foutopsporing toe als je telefoon erom vraagt.\nTik op Kopiëren, stuur de opdracht naar de computer en voer hem daar uit in een opdrachtvenster:</string>

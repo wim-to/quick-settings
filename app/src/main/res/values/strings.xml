@@ -44,7 +44,7 @@
     <string name="main_permission_notifications">Notifications</string>
     <string name="main_permission_notifications_text">Shows a changed setting, with a button to undo it</string>
     <string name="main_permission_secure">Write secure settings</string>
-    <string name="main_permission_secure_text">For always-on display, tap to wake, colors, pop-up notifications, developer options and Private DNS. Only a computer can grant this.</string>
+    <string name="main_permission_secure_text">For always-on display, tap to wake, colors, pop-up notifications, developer options and Private DNS.</string>
     <string name="main_granted">Allowed</string>
     <string name="main_adb_title">Grant it with adb</string>
     <string name="main_adb_steps">On your phone, open Settings › About phone and tap Build number seven times to turn on Developer options.\nOpen Settings › System › Developer options and switch on USB debugging.\nConnect your phone to a computer that has Android\'s platform tools (adb) and allow USB debugging when your phone asks.\nTap Copy, send the command to the computer, and run it there in a command window:</string>
