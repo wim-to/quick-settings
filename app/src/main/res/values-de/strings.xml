@@ -44,7 +44,7 @@
     <string name="main_permission_notifications">Benachrichtigungen</string>
     <string name="main_permission_notifications_text">Zeigt eine geänderte Einstellung, mit einer Taste zum Zurücksetzen</string>
     <string name="main_permission_secure">Sichere Einstellungen schreiben</string>
-    <string name="main_permission_secure_text">Für Always-on-Display, Tippen zum Aktivieren, Farben, Pop-up-Benachrichtigungen, Entwickleroptionen und privates DNS. Nur ein Computer kann das erlauben.</string>
+    <string name="main_permission_secure_text">Für Always-on-Display, Tippen zum Aktivieren, Farben, Pop-up-Benachrichtigungen, Entwickleroptionen und privates DNS.</string>
     <string name="main_granted">Erlaubt</string>
     <string name="main_adb_title">Mit adb erlauben</string>
     <string name="main_adb_steps">Öffne auf deinem Smartphone Einstellungen › Über das Telefon und tippe siebenmal auf Build-Nummer, um die Entwickleroptionen einzuschalten.\nÖffne Einstellungen › System › Entwickleroptionen und aktiviere USB-Debugging.\nVerbinde dein Smartphone mit einem Computer mit den Android-Plattformtools (adb) und erlaube USB-Debugging, wenn dein Smartphone fragt.\nTippe auf Kopieren, schick den Befehl an den Computer und führe ihn dort in einem Befehlsfenster aus:</string>
