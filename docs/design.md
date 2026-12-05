@@ -17,8 +17,8 @@ Quick Settings (formerly Screener) is Snoozer's sister app.
 - Signature element: the Screen popup, laid out like Android's Quick Settings Internet dialog: a
   centred bold title, one group of rows shaped like the app's tiles (20dp outer corners, 4dp
   where rows meet, 2dp apart), manual brightness highlighted in `primaryContainer` like the connected network (the other
-  rows are never highlighted: their control already shows the state). The screen timeout is a
-  segmented button `1 min | 30 min` (neither selected for another value, shown as text),
+  rows are never highlighted: their control already shows the state). The screen timeout is
+  connected toggle buttons `1 min | 30 min` (neither selected for another value, shown as text),
   always-on display and tap to wake are switches,
   and Settings / Done at the bottom. It sits in the middle of the screen, like the native
   dialog, in a floating window that dims the app behind it. It appears without an opening

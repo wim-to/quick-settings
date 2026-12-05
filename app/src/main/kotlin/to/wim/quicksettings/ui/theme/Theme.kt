@@ -1,7 +1,8 @@
 package to.wim.quicksettings.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -19,7 +20,10 @@ fun AppTheme(
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    MaterialTheme(
+    // Material 3 Expressive (2026-12-05, owner's choice for all Android apps): its springier motion
+    // for buttons, switches, menus and sheets. Page transitions keep their own shared axis.
+    MaterialExpressiveTheme(
+        motionScheme = MotionScheme.expressive(),
         colorScheme = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context),
         typography = AppTypography,
         content = content,

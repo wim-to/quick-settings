@@ -27,9 +27,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -66,6 +63,7 @@ import to.wim.quicksettings.settings.Row as SettingRow
 import to.wim.quicksettings.settings.Toggle
 import to.wim.quicksettings.settings.Tracked
 import to.wim.quicksettings.ui.iconOf
+import to.wim.quicksettings.ui.theme.ConnectedChoice
 import to.wim.quicksettings.ui.theme.AppShapes
 import to.wim.quicksettings.ui.theme.AppTheme
 import to.wim.quicksettings.ui.theme.SettingSwitch
@@ -427,7 +425,7 @@ private fun SwitchContent(
 }
 
 /**
- * A choice as a segmented button. A value set elsewhere (say 2 minutes) is shown as text, with
+ * A choice as connected toggle buttons. A value set elsewhere (say 2 minutes) is shown as text, with
  * no option selected.
  */
 @Composable
@@ -451,18 +449,15 @@ private fun ChoiceRow(
                     }
                 }
             }
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(start = 40.dp, top = 8.dp)) {
-                choice.options.forEachIndexed { index, option ->
-                    SegmentedButton(
-                        selected = option == value,
-                        onClick = { onSelect(option) },
-                        shape = SegmentedButtonDefaults.itemShape(index, choice.options.size),
-                        enabled = enabled,
-                    ) {
-                        Text(valueText(resources, choice, option, short = true), maxLines = 1)
-                    }
-                }
-            }
+            // A value set elsewhere matches no option, so nothing is shown as chosen.
+            ConnectedChoice<String?>(
+                options = choice.options,
+                selected = value,
+                onSelect = { if (it != null) onSelect(it) },
+                label = { valueText(resources, choice, it, short = true) },
+                enabled = enabled,
+                modifier = Modifier.padding(start = 40.dp, top = 8.dp),
+            )
         }
     }
 }
