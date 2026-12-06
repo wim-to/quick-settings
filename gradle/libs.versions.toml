@@ -2,13 +2,13 @@
 # Dependabot keeps these up to date (see .github/dependabot.yml).
 
 [versions]
-agp = "9.4.1"
-kotlin = "2.4.21"
+agp = "9.5.3"
+kotlin = "2.5.0"
 coreKtx = "1.19.1"
 activityCompose = "1.13.0"
 composeBom = "2026.12.00"
 # The user's defaults and saved hostnames (backed up), and which tiles are added (this phone only).
-datastore = "1.2.1"
+datastore = "1.3.0"
 junit = "4.13.2"
 
 [libraries]
