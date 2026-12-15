@@ -2,6 +2,17 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-15: Material 3 parts instead of hand-built ones
+
+- Settings rows that open a page or hold a switch use `SegmentedListItem` (`TileButton` in
+  `ui/theme/Tiles.kt`), so they get Material's pressed shape. Switch rows keep switch semantics for
+  screen readers.
+- Icon-only buttons (back, menu, set up, remove hostname) show a tooltip with
+  their label on long press (`IconTooltip` in `ui/theme/TopBars.kt`) and use Material's shape morph
+  on press (`IconButtonDefaults.shapes()`); text buttons use `ButtonDefaults.shapes()`.
+- `IconTooltip` takes a modifier and puts it on an outer `Box`, because `TooltipBox` wraps its
+  anchor in its own Box and would drop a parent-scope modifier such as `align()`.
+
 ## 2026-12-05: Material 3 Expressive, experimental APIs included
 
 - The owner's choice, for all of the owner's Android apps: use the newest Material 3 Expressive components,
