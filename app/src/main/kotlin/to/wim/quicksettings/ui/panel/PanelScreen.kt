@@ -20,9 +20,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -63,9 +65,10 @@ import to.wim.quicksettings.settings.Row as SettingRow
 import to.wim.quicksettings.settings.Toggle
 import to.wim.quicksettings.settings.Tracked
 import to.wim.quicksettings.ui.iconOf
-import to.wim.quicksettings.ui.theme.ConnectedChoice
 import to.wim.quicksettings.ui.theme.AppShapes
 import to.wim.quicksettings.ui.theme.AppTheme
+import to.wim.quicksettings.ui.theme.ConnectedChoice
+import to.wim.quicksettings.ui.theme.IconTooltip
 import to.wim.quicksettings.ui.theme.SettingSwitch
 import to.wim.quicksettings.ui.theme.TileDefaults
 import to.wim.quicksettings.ui.theme.tilePosition
@@ -160,10 +163,10 @@ fun PanelScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                OutlinedButton(onClick = actions.onOpenSettings) { Text(stringResource(R.string.panel_settings)) }
+                OutlinedButton(onClick = actions.onOpenSettings, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.panel_settings)) }
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = actions.onReset, enabled = state.hasChanges) { Text(stringResource(R.string.panel_reset)) }
-                Button(onClick = actions.onDone) { Text(stringResource(R.string.panel_done)) }
+                TextButton(onClick = actions.onReset, shapes = ButtonDefaults.shapes(), enabled = state.hasChanges) { Text(stringResource(R.string.panel_reset)) }
+                Button(onClick = actions.onDone, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.panel_done)) }
             }
         }
     }
@@ -185,8 +188,10 @@ private fun Header(
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 48.dp),
         )
-        IconButton(onClick = actions.onSetUp, modifier = Modifier.align(Alignment.CenterEnd)) {
-            Icon(painterResource(R.drawable.ic_tune), contentDescription = stringResource(R.string.main_set_up, title))
+        IconTooltip(stringResource(R.string.main_set_up, title), modifier = Modifier.align(Alignment.CenterEnd)) {
+            IconButton(onClick = actions.onSetUp, shapes = IconButtonDefaults.shapes()) {
+                Icon(painterResource(R.drawable.ic_tune), contentDescription = stringResource(R.string.main_set_up, title))
+            }
         }
     }
 }
@@ -514,8 +519,10 @@ private fun RadioRow(
             if (icon != null) Icon(painterResource(icon), contentDescription = null, modifier = Modifier.padding(end = 12.dp))
             Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             if (onRemove != null) {
-                IconButton(onClick = onRemove, enabled = enabled) {
-                    Icon(painterResource(R.drawable.ic_delete), contentDescription = stringResource(R.string.dns_remove_hostname, title))
+                IconTooltip(stringResource(R.string.dns_remove_hostname, title)) {
+                    IconButton(onClick = onRemove, enabled = enabled, shapes = IconButtonDefaults.shapes()) {
+                        Icon(painterResource(R.drawable.ic_delete), contentDescription = stringResource(R.string.dns_remove_hostname, title))
+                    }
                 }
             }
         }
@@ -575,8 +582,8 @@ private fun HostnameDialog(
                 keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { submit() }),
             )
         },
-        confirmButton = { TextButton(onClick = submit, enabled = text.isNotBlank()) { Text(stringResource(R.string.dialog_save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) } },
+        confirmButton = { TextButton(onClick = submit, shapes = ButtonDefaults.shapes(), enabled = text.isNotBlank()) { Text(stringResource(R.string.dialog_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.dialog_cancel)) } },
     )
 }
 
@@ -606,7 +613,7 @@ private fun SetupCard(
                 )
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onClick) { Text(button) }
+                TextButton(onClick = onClick, shapes = ButtonDefaults.shapes()) { Text(button) }
             }
         }
     }

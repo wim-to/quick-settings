@@ -25,14 +25,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -79,6 +80,7 @@ import to.wim.quicksettings.ui.theme.AppShapes
 import to.wim.quicksettings.ui.theme.AppTheme
 import to.wim.quicksettings.ui.theme.ChoiceButtons
 import to.wim.quicksettings.ui.theme.ChoiceSetting
+import to.wim.quicksettings.ui.theme.IconTooltip
 import to.wim.quicksettings.ui.theme.QuickSettingsIllustration
 import to.wim.quicksettings.ui.theme.SettingsBlock
 import to.wim.quicksettings.ui.theme.SettingsScaffold
@@ -208,8 +210,10 @@ private fun HomeScaffold(
                 title = { Text(stringResource(R.string.app_name)) },
                 actions = {
                     Box {
-                        IconButton(onClick = { onMenuOpen(true) }) {
-                            Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.main_more))
+                        IconTooltip(stringResource(R.string.main_more)) {
+                            IconButton(onClick = { onMenuOpen(true) }, shapes = IconButtonDefaults.shapes()) {
+                                Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.main_more))
+                            }
                         }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { onMenuOpen(false) }) {
                             DropdownMenuItem(
@@ -393,8 +397,10 @@ private fun TileButtons(
 ) {
     val label = stringResource(labelOf(card.tile))
     if (onSetUp != null) {
-        IconButton(onClick = onSetUp) {
-            Icon(painterResource(R.drawable.ic_tune), contentDescription = stringResource(R.string.main_set_up, label))
+        IconTooltip(stringResource(R.string.main_set_up, label)) {
+            IconButton(onClick = onSetUp, shapes = IconButtonDefaults.shapes()) {
+                Icon(painterResource(R.drawable.ic_tune), contentDescription = stringResource(R.string.main_set_up, label))
+            }
         }
     }
     when {
@@ -466,7 +472,7 @@ private fun PopupSheet(
                 }
             }
         }
-        SheetButtons(onDone) { OutlinedButton(onClick = { actions.onUseCurrent(group) }) { Text(stringResource(R.string.panel_use_current)) } }
+        SheetButtons(onDone) { OutlinedButton(onClick = { actions.onUseCurrent(group) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.panel_use_current)) } }
     }
 }
 
@@ -548,7 +554,7 @@ private fun SheetButtons(
     ) {
         start()
         Spacer(Modifier.weight(1f))
-        Button(onClick = onDone) { Text(stringResource(R.string.panel_done)) }
+        Button(onClick = onDone, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.panel_done)) }
     }
 }
 
@@ -584,7 +590,7 @@ private fun PermissionBanner(onOpen: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f).padding(horizontal = 16.dp),
             )
-            TextButton(onClick = onOpen) { Text(stringResource(R.string.main_banner_open)) }
+            TextButton(onClick = onOpen, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.main_banner_open)) }
         }
     }
 }
@@ -633,6 +639,7 @@ private fun AdbGuide(
             Text(stringResource(R.string.main_adb_what), style = MaterialTheme.typography.bodyMedium)
             OutlinedButton(
                 onClick = actions.onOpenPlatformTools,
+                shapes = ButtonDefaults.shapes(),
                 modifier = Modifier.fillMaxWidth(),
                 contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
             ) {
@@ -652,7 +659,7 @@ private fun AdbGuide(
                             .padding(12.dp),
                 )
             }
-            FilledTonalButton(onClick = actions.onCopyCommand, modifier = Modifier.fillMaxWidth()) {
+            FilledTonalButton(onClick = actions.onCopyCommand, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.setup_secure_button))
             }
             Text(
@@ -751,7 +758,7 @@ private fun PermissionRow(
                         contentDescription = stringResource(R.string.main_granted),
                         tint = MaterialTheme.colorScheme.primary,
                     )
-                onAllow != null -> FilledTonalButton(onClick = onAllow) { Text(stringResource(R.string.setup_system_button)) }
+                onAllow != null -> FilledTonalButton(onClick = onAllow, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.setup_system_button)) }
             }
         },
     )
