@@ -73,6 +73,9 @@ enum class TileId(
                 is TileKind.Popup, TileKind.Keyboard, TileKind.Volume -> null
             }
 
+    /** Whether a tap on the lock screen asks to unlock first (see [Catalog.guarded]). */
+    val needsUnlock: Boolean get() = setting in Catalog.guarded
+
     /** What the tile needs permission for. */
     val access: Access
         get() =

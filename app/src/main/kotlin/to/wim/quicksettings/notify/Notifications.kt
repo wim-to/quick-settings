@@ -16,6 +16,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import to.wim.quicksettings.R
 import to.wim.quicksettings.quickSettingsApp
+import to.wim.quicksettings.settings.Catalog
 import to.wim.quicksettings.settings.Group
 import to.wim.quicksettings.ui.changeText
 import to.wim.quicksettings.ui.iconOf
@@ -128,15 +129,30 @@ object Notifications {
                 ResetReceiver.intent(context, group),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
-        val icon = iconOf(group)
+        // On the lock screen, a group with guarded settings says only that something differs, and its
+        // Reset asks to unlock first.
+        val guarded = group.tracked.any { it in Catalog.guarded }
+        val reset =
+            NotificationCompat.Action
+                .Builder(R.drawable.ic_restart, context.getString(R.string.panel_reset), resetIntent)
+                .setAuthenticationRequired(guarded)
+                .build()
+        val title = context.getString(R.string.notification_changed_title, context.getString(titleOf(group)))
+        val onLockScreen =
+            NotificationCompat
+                .Builder(context, channel(group))
+                .setSmallIcon(iconOf(group))
+                .setContentTitle(title)
+                .setShowWhen(false)
+                .build()
         return NotificationCompat
             .Builder(context, channel(group))
-            .setSmallIcon(icon)
-            .setContentTitle(context.getString(R.string.notification_changed_title, context.getString(titleOf(group))))
+            .setSmallIcon(iconOf(group))
+            .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(openIntent)
-            .addAction(R.drawable.ic_restart, context.getString(R.string.panel_reset), resetIntent)
+            .addAction(reset)
             .setOngoing(true)
             .setSilent(true)
             .setOnlyAlertOnce(true)
@@ -144,7 +160,8 @@ object Notifications {
             .setLocalOnly(true)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setVisibility(if (guarded) NotificationCompat.VISIBILITY_PRIVATE else NotificationCompat.VISIBILITY_PUBLIC)
+            .setPublicVersion(onLockScreen)
             .build()
     }
 }

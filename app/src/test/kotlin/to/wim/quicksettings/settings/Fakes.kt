@@ -44,10 +44,23 @@ class FakeAudio(
     }
 }
 
+class FakeMemory : Memory {
+    val values = mutableMapOf<String, String>()
+
+    override fun recall(id: String) = values[id]
+
+    override fun remember(
+        id: String,
+        value: String?,
+    ) {
+        if (value == null) values.remove(id) else values[id] = value
+    }
+}
+
 fun device(
     vararg values: Pair<String, String>,
     audio: FakeAudio = FakeAudio(),
 ): Pair<Device, FakeRaw> {
     val raw = FakeRaw(*values)
-    return Device(raw, audio) to raw
+    return Device(raw, audio, FakeMemory()) to raw
 }

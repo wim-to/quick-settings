@@ -8,6 +8,14 @@ import org.junit.Test
 
 class TilesTest {
     @Test
+    fun `only debugging and Private DNS ask to unlock`() {
+        assertEquals(
+            setOf(TileId.PrivateDns, TileId.UsbDebugging, TileId.WirelessDebugging),
+            TileId.entries.filter { it.needsUnlock }.toSet(),
+        )
+    }
+
+    @Test
     fun `every popup has one tile`() {
         assertEquals(Group.entries.toList(), TileId.popups.map { (it.kind as TileKind.Popup).group })
     }
