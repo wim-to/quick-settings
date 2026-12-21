@@ -85,6 +85,39 @@ class CatalogTest {
     }
 
     @Test
+    fun `colour correction the user had comes back after grayscale`() {
+        val (d, raw) =
+            device("secure/accessibility_display_daltonizer_enabled" to "1", "secure/accessibility_display_daltonizer" to "11")
+        Catalog.Grayscale.write(d, true)
+        Catalog.Grayscale.write(d, true)
+        assertTrue(Catalog.Grayscale.read(d))
+        Catalog.Grayscale.write(d, false)
+        assertEquals("11", raw.values["secure/accessibility_display_daltonizer"])
+        assertEquals("1", raw.values["secure/accessibility_display_daltonizer_enabled"])
+        assertFalse(Catalog.Grayscale.read(d))
+    }
+
+    @Test
+    fun `switching grayscale off leaves other colour correction alone`() {
+        val (d, raw) =
+            device("secure/accessibility_display_daltonizer_enabled" to "1", "secure/accessibility_display_daltonizer" to "11")
+        Catalog.Grayscale.write(d, false)
+        assertEquals(emptyList<String>(), raw.writes)
+    }
+
+    @Test
+    fun `colour correction switched off meanwhile stays off`() {
+        val (d, raw) =
+            device("secure/accessibility_display_daltonizer_enabled" to "1", "secure/accessibility_display_daltonizer" to "11")
+        Catalog.Grayscale.write(d, true)
+        raw.values["secure/accessibility_display_daltonizer_enabled"] = "0"
+        Catalog.Grayscale.write(d, true)
+        Catalog.Grayscale.write(d, false)
+        assertEquals("0", raw.values["secure/accessibility_display_daltonizer_enabled"])
+        assertEquals("12", raw.values["secure/accessibility_display_daltonizer"])
+    }
+
+    @Test
     fun `colour correction in another mode is not grayscale`() {
         val (d, _) =
             device("secure/accessibility_display_daltonizer_enabled" to "1", "secure/accessibility_display_daltonizer" to "12")
@@ -137,6 +170,23 @@ class CatalogTest {
         Catalog.StayAwake.write(d, true)
         assertEquals("7", raw.values["global/stay_on_while_plugged_in"])
         assertTrue(Catalog.StayAwake.read(device("global/stay_on_while_plugged_in" to "2").first))
+    }
+
+    @Test
+    fun `stay awake comes back for the chargers the user chose`() {
+        val (d, raw) = device("global/stay_on_while_plugged_in" to "3")
+        Catalog.StayAwake.write(d, true)
+        assertEquals("3", raw.values["global/stay_on_while_plugged_in"])
+        Catalog.StayAwake.write(d, false)
+        assertEquals("0", raw.values["global/stay_on_while_plugged_in"])
+        Catalog.StayAwake.write(d, true)
+        assertEquals("3", raw.values["global/stay_on_while_plugged_in"])
+    }
+
+    @Test
+    fun `tap to wake reads the AOSP key on phones without the Pixel one`() {
+        assertFalse(Catalog.TapToWake.read(device("secure/double_tap_to_wake" to "0").first))
+        assertTrue(Catalog.TapToWake.read(device("secure/doze_tap_gesture" to "1", "secure/double_tap_to_wake" to "0").first))
     }
 
     @Test

@@ -2,6 +2,17 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-22: Audit: unlock for sensitive tiles, and nothing of the user's gets lost
+
+- The USB debugging, wireless debugging and Private DNS tiles ask to unlock when tapped on the lock
+  screen, and so does Reset in the Developer and Network notifications: someone holding a locked phone
+  must not open it to a computer or change where its lookups go. The other tiles still work at once.
+- Switching grayscale off puts back the color correction the user had, and Stay awake comes back for
+  the chargers it was on for. Before, both were replaced by a fixed value. Kept in `device_state`:
+  it only means something on this phone. Rejected: the backed-up settings.
+- A damaged settings file starts empty instead of crashing the app at every start.
+- The short blocking read at the start stays: a tile must draw at once, and the file is small.
+
 ## 2026-12-21: A release checks CI once, and CI on main tests only the newest commit
 
 Three changes merged one after another made a release give up: CI ran on `main` for each of them,

@@ -1,10 +1,12 @@
 package to.wim.quicksettings.ui.panel
 
 import android.Manifest
+import android.content.BroadcastReceiver
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.os.Build
@@ -18,6 +20,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableStateOf
+import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.drop
@@ -54,6 +57,15 @@ class PanelActivity : ComponentActivity() {
             override fun onChange(selfChange: Boolean) = refresh()
         }
 
+    /** The volume keys, while the Sound popup is open: volumes aren't in Android's settings tables. */
+    private val volumeChanges =
+        object : BroadcastReceiver() {
+            override fun onReceive(
+                context: Context,
+                intent: Intent,
+            ) = refresh()
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         group = groupOf(intent)
@@ -83,10 +95,12 @@ class PanelActivity : ComponentActivity() {
         Catalog.all.flatMap { it.keys }.distinct().forEach { (table, key) ->
             contentResolver.registerContentObserver(AndroidRawSettings.uri(table, key), false, observer)
         }
+        ContextCompat.registerReceiver(this, volumeChanges, IntentFilter(VOLUME_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
         app.sync()
     }
 
     override fun onPause() {
+        unregisterReceiver(volumeChanges)
         contentResolver.unregisterContentObserver(observer)
         super.onPause()
     }
@@ -180,6 +194,9 @@ class PanelActivity : ComponentActivity() {
 
     companion object {
         private const val EXTRA_GROUP = "group"
+
+        /** Sent by Android on every volume change; not a public constant. */
+        private const val VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION"
 
         fun intent(
             context: Context,

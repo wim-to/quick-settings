@@ -24,7 +24,7 @@ class QuickSettingsApp : Application() {
     val repository: SettingsRepository by lazy { SettingsRepository(this, scope) }
     val audio: AndroidAudio by lazy { AndroidAudio(this) }
     val controller: SettingsController by lazy {
-        SettingsController(Device(AndroidRawSettings(this), audio)) { repository.defaults.value }
+        SettingsController(Device(AndroidRawSettings(this), audio, repository.memory)) { repository.defaults.value }
     }
 
     private val handler = Handler(Looper.getMainLooper())

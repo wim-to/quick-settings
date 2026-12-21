@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -30,6 +33,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,6 +51,8 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -158,15 +164,16 @@ fun PanelScreen(
                 rows.forEachIndexed { index, row -> row(TileDefaults.shape(tilePosition(index, rows.size))) }
             }
 
-            Row(
+            // Wraps when the text is large, so Done never falls off the edge.
+            FlowRow(
                 Modifier.fillMaxWidth().padding(top = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
             ) {
                 OutlinedButton(onClick = actions.onOpenSettings, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.panel_settings)) }
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = actions.onReset, shapes = ButtonDefaults.shapes(), enabled = state.hasChanges) { Text(stringResource(R.string.panel_reset)) }
-                Button(onClick = actions.onDone, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.panel_done)) }
+                FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                    TextButton(onClick = actions.onReset, shapes = ButtonDefaults.shapes(), enabled = state.hasChanges) { Text(stringResource(R.string.panel_reset)) }
+                    Button(onClick = actions.onDone, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.panel_done)) }
+                }
             }
         }
     }
@@ -295,6 +302,9 @@ private fun dnsRows(
 
 // ---- Row building blocks -------------------------------------------------------------------
 
+/** The name a screen reader says for a slider, which has none of its own. */
+private fun Modifier.named(name: String): Modifier = semantics { contentDescription = name }
+
 @Composable
 private fun rowColors(highlighted: Boolean): Pair<Color, Color> =
     if (highlighted) {
@@ -302,6 +312,11 @@ private fun rowColors(highlighted: Boolean): Pair<Color, Color> =
     } else {
         MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurface
     }
+
+/** On a highlighted row the rest of the track would have nearly the row's own colour. */
+@Composable
+private fun sliderColors(highlighted: Boolean) =
+    if (highlighted) SliderDefaults.colors(inactiveTrackColor = MaterialTheme.colorScheme.surface) else SliderDefaults.colors()
 
 @Composable
 private fun RowSurface(
@@ -355,7 +370,8 @@ private fun BrightnessRow(
                 onValueChange = { actions.onLevel(Catalog.Brightness, it) },
                 onValueChangeFinished = actions.onLevelFinished,
                 enabled = enabled,
-                modifier = Modifier.fillMaxWidth().padding(end = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(end = 4.dp).named(stringResource(R.string.brightness_title)),
+                colors = sliderColors(rs.changed),
             )
         }
     }
@@ -385,24 +401,13 @@ private fun ToggleRow(
                         onValueChange = { actions.onLevel(level, it) },
                         onValueChangeFinished = actions.onLevelFinished,
                         enabled = levelEnabled,
+                        colors = sliderColors(highlighted),
+                        modifier = Modifier.named(stringResource(titleOf(level))),
                     )
                 }
             }
         }
     }
-}
-
-@Composable
-private fun SwitchLine(
-    @DrawableRes icon: Int,
-    title: String,
-    checked: Boolean,
-    highlighted: Boolean,
-    enabled: Boolean,
-    shape: Shape,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    RowSurface(highlighted, shape) { SwitchContent(icon, title, checked, enabled, onCheckedChange) }
 }
 
 @Composable
@@ -418,7 +423,7 @@ private fun SwitchContent(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clickable(enabled = enabled, role = Role.Switch) { onCheckedChange(!checked) }
+                .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
                 .heightIn(min = 72.dp)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
@@ -462,6 +467,8 @@ private fun ChoiceRow(
                 label = { valueText(resources, choice, it, short = true) },
                 enabled = enabled,
                 modifier = Modifier.padding(start = 40.dp, top = 8.dp),
+                unchosenColor = if (highlighted) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.secondaryContainer,
+                unchosenContentColor = if (highlighted) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSecondaryContainer,
             )
         }
     }
@@ -488,6 +495,7 @@ private fun LevelRow(
                     onValueChange = { actions.onLevel(level, it) },
                     onValueChangeFinished = actions.onLevelFinished,
                     enabled = enabled,
+                    modifier = Modifier.named(stringResource(titleOf(level))),
                 )
             }
         }
@@ -511,13 +519,13 @@ private fun RadioRow(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .clickable(enabled = enabled, role = Role.RadioButton, onClick = onClick)
+                    .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
                     .heightIn(min = 56.dp)
                     .padding(start = 4.dp, end = 4.dp),
         ) {
             RadioButton(selected = selected, onClick = null, enabled = enabled, modifier = Modifier.padding(12.dp))
             if (icon != null) Icon(painterResource(icon), contentDescription = null, modifier = Modifier.padding(end = 12.dp))
-            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(end = if (onRemove == null) 12.dp else 0.dp))
             if (onRemove != null) {
                 IconTooltip(stringResource(R.string.dns_remove_hostname, title)) {
                     IconButton(onClick = onRemove, enabled = enabled, shapes = IconButtonDefaults.shapes()) {

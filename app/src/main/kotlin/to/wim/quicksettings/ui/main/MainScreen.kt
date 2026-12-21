@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -34,6 +36,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -52,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -63,6 +67,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import to.wim.quicksettings.R
 import to.wim.quicksettings.settings.Choice
 import to.wim.quicksettings.settings.Defaults
@@ -88,7 +93,7 @@ import to.wim.quicksettings.ui.theme.SettingsSection
 import to.wim.quicksettings.ui.theme.SwitchSetting
 import to.wim.quicksettings.ui.theme.Tile
 import to.wim.quicksettings.ui.theme.TileDefaults
-import to.wim.quicksettings.ui.theme.TileItem
+import to.wim.quicksettings.ui.theme.TileRow
 import to.wim.quicksettings.ui.titleOf
 import to.wim.quicksettings.ui.valueText
 
@@ -207,7 +212,15 @@ private fun HomeScaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
+                title = {
+                    // One word in German: with large text it shrinks instead of breaking.
+                    val style = LocalTextStyle.current
+                    Text(
+                        stringResource(R.string.app_name),
+                        autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = style.fontSize),
+                        maxLines = 1,
+                    )
+                },
                 actions = {
                     Box {
                         IconTooltip(stringResource(R.string.main_more)) {
@@ -546,15 +559,17 @@ private fun SheetColumn(
 @Composable
 private fun SheetButtons(
     onDone: () -> Unit,
-    start: @Composable () -> Unit = {},
+    start: (@Composable () -> Unit)? = null,
 ) {
-    Row(
+    // Wraps when the text is large, so Done never falls off the edge.
+    FlowRow(
         Modifier.fillMaxWidth().padding(start = TileDefaults.Margin, end = TileDefaults.Margin, top = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        start()
-        Spacer(Modifier.weight(1f))
-        Button(onClick = onDone, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.panel_done)) }
+        start?.invoke()
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+            Button(onClick = onDone, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.panel_done)) }
+        }
     }
 }
 
@@ -580,17 +595,20 @@ private fun PermissionBanner(onOpen: () -> Unit) {
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-        ) {
-            Icon(painterResource(R.drawable.ic_info), contentDescription = null)
-            Text(
-                stringResource(R.string.main_banner_permissions),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f).padding(horizontal = 16.dp),
-            )
+        val open = @Composable {
             TextButton(onClick = onOpen, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.main_banner_open)) }
+        }
+        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), horizontalAlignment = Alignment.End) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(painterResource(R.drawable.ic_info), contentDescription = null)
+                Text(
+                    stringResource(R.string.main_banner_permissions),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f).padding(horizontal = 16.dp),
+                )
+                if (!largeText()) open()
+            }
+            if (largeText()) open()
         }
     }
 }
@@ -746,23 +764,34 @@ private fun PermissionRow(
     granted: Boolean,
     onAllow: (() -> Unit)?,
 ) {
-    TileItem(
-        title = title,
-        summary = text,
-        leading = { Icon(painterResource(icon), contentDescription = null) },
-        trailing = {
-            when {
-                granted ->
-                    Icon(
-                        painterResource(R.drawable.ic_check_circle),
-                        contentDescription = stringResource(R.string.main_granted),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                onAllow != null -> FilledTonalButton(onClick = onAllow, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.setup_system_button)) }
-            }
-        },
-    )
+    val allow: (@Composable () -> Unit)? =
+        onAllow?.takeUnless { granted }?.let {
+            { FilledTonalButton(onClick = it, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.setup_system_button)) } }
+        }
+    val check = @Composable {
+        Icon(
+            painterResource(R.drawable.ic_check_circle),
+            contentDescription = stringResource(R.string.main_granted),
+            tint = MaterialTheme.colorScheme.primary,
+        )
+    }
+    val below = largeText()
+    Tile {
+        Column(horizontalAlignment = Alignment.End) {
+            TileRow(
+                title = title,
+                summary = text,
+                leading = { Icon(painterResource(icon), contentDescription = null) },
+                trailing = if (granted) check else allow.takeUnless { below },
+            )
+            if (below && allow != null) Box(Modifier.padding(end = 16.dp, bottom = 12.dp)) { allow() }
+        }
+    }
 }
+
+/** With large text a button beside a text leaves it a few letters per line; then it goes below. */
+@Composable
+private fun largeText(): Boolean = LocalDensity.current.fontScale > 1.3f
 
 @Preview
 @Composable

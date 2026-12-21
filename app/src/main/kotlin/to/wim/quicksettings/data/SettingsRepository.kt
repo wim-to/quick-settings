@@ -2,6 +2,7 @@ package to.wim.quicksettings.data
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -21,19 +22,25 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import to.wim.quicksettings.settings.Defaults
+import to.wim.quicksettings.settings.Memory
 import to.wim.quicksettings.settings.TileId
 import to.wim.quicksettings.settings.Tracked
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
+
+/** A file that can't be read (the phone died while writing it) starts empty instead of crashing the app at every start. */
+internal fun startOverWhenDamaged() = ReplaceFileCorruptionHandler { emptyPreferences() }
 
 /** The user's defaults, notification, popup and shortcut choices and hostnames: backed up (see docs/architecture.md, "Backup"). */
-private val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(name = "backed_up_settings")
+private val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(name = "backed_up_settings", corruptionHandler = startOverWhenDamaged())
 
-/** Which tiles are in Quick Settings: only true on this phone, so never backed up. */
-private val Context.deviceStore: DataStore<Preferences> by preferencesDataStore(name = "device_state")
+/** Which tiles are in Quick Settings and what settings were before the app changed them: only true on this phone, so never backed up. */
+private val Context.deviceStore: DataStore<Preferences> by preferencesDataStore(name = "device_state", corruptionHandler = startOverWhenDamaged())
 
 private val HOSTNAMES = stringSetPreferencesKey(Defaults.Keys.HOSTNAMES)
 private val HIDDEN_ROWS = stringSetPreferencesKey(Defaults.Keys.HIDDEN_ROWS)
 private val ADDED_TILES = stringSetPreferencesKey("added_tiles")
+private const val MEMORY_PREFIX = "before."
 
 private fun Flow<Preferences>.ignoringReadErrors(): Flow<Preferences> =
     catch { if (it is IOException) emit(emptyPreferences()) else throw it }
@@ -43,12 +50,13 @@ private fun Flow<Preferences>.ignoringReadErrors(): Flow<Preferences> =
  * notifications and the controller can read them at once; the first value is read when the app
  * starts (a small file).
  */
-class SettingsRepository(
-    context: Context,
+class SettingsRepository internal constructor(
+    private val settings: DataStore<Preferences>,
+    private val device: DataStore<Preferences>,
     private val scope: CoroutineScope,
 ) {
-    private val settings = context.applicationContext.settingsStore
-    private val device = context.applicationContext.deviceStore
+    constructor(context: Context, scope: CoroutineScope) :
+        this(context.applicationContext.settingsStore, context.applicationContext.deviceStore, scope)
 
     val defaults: StateFlow<Defaults> = settings.data.ignoringReadErrors().map(::toDefaults).stateInFirst(Defaults())
 
@@ -57,6 +65,31 @@ class SettingsRepository(
             .ignoringReadErrors()
             .map { prefs -> prefs[ADDED_TILES].orEmpty().mapNotNull { name -> TileId.entries.firstOrNull { it.name == name } }.toSet() }
             .stateInFirst(emptySet())
+
+    /** Read once, on first use; after that this object is ahead of the file. */
+    val memory: Memory =
+        object : Memory {
+            private val values: MutableMap<String, String> by lazy {
+                val stored = runBlocking { withTimeoutOrNull(FIRST_READ_TIMEOUT_MS) { device.data.ignoringReadErrors().first() } }
+                ConcurrentHashMap(
+                    stored?.asMap().orEmpty().entries
+                        .filter { it.key.name.startsWith(MEMORY_PREFIX) }
+                        .associate { it.key.name.removePrefix(MEMORY_PREFIX) to it.value.toString() },
+                )
+            }
+
+            override fun recall(id: String): String? = values[id]
+
+            override fun remember(
+                id: String,
+                value: String?,
+            ) {
+                if (values[id] == value) return
+                if (value == null) values.remove(id) else values[id] = value
+                val key = stringPreferencesKey(MEMORY_PREFIX + id)
+                scope.launch { writing { device.edit { if (value == null) it.remove(key) else it[key] = value } } }
+            }
+        }
 
     fun setDefault(
         setting: Tracked,
