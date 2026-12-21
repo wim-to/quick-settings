@@ -17,7 +17,9 @@ _Last updated: 2026-11-10_
     saved. Android's own backup may copy these
     to your Google account and to a new phone, like other app settings.
   - **Which of its tiles are in Quick Settings**, to show a check on the main screen. Not backed up.
-  - Uninstalling the app, or Settings › Apps › Quick Settings › Storage › Clear storage, deletes both.
+  - **What two settings were before the app changed them**: your color correction mode (before
+    grayscale) and the chargers that keep the screen on, to put them back. Not backed up.
+  - Uninstalling the app, or Settings › Apps › Quick Settings › Storage › Clear storage, deletes all of this.
 - Permissions, all used only for that:
   - **Modify system settings**: brightness, screen timeout, rotation and touch vibration.
   - **Write secure settings** (granted only with an adb command you run yourself): always-on

@@ -2,6 +2,46 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-22: Audit: unlock for sensitive tiles, and nothing of the user's gets lost
+
+- The USB debugging, wireless debugging and Private DNS tiles ask to unlock when tapped on the lock
+  screen, and so does Reset in the Developer and Network notifications: someone holding a locked phone
+  must not open it to a computer or change where its lookups go. The other tiles still work at once.
+- Switching grayscale off puts back the color correction the user had, and Stay awake comes back for
+  the chargers it was on for. Before, both were replaced by a fixed value. Kept in `device_state`:
+  it only means something on this phone. Rejected: the backed-up settings.
+- A damaged settings file starts empty instead of crashing the app at every start.
+- The short blocking read at the start stays: a tile must draw at once, and the file is small.
+
+## 2026-12-21: A release checks CI once, and CI on main tests only the newest commit
+
+Three changes merged one after another made a release give up: CI ran on `main` for each of them,
+and the release waited (up to 20 minutes) on a runner for the run on its own commit. That waiting
+cost Actions minutes, and so did testing commits that were replaced minutes later. Now:
+- CI on `main` cancels an older run as soon as a newer commit arrives, as on pull requests, so a
+  burst of merges only tests the newest commit.
+- The release checks CI on its commit once. Green: it builds. Still running, or stopped because
+  newer changes arrived: it stops within a minute and asks to run the release again once CI on the
+  newest commit of `main` is green. Failed: it refuses, as before.
+
+Wim's goal: no test runs twice and no runner sits waiting. Rejected: a longer wait (still billed
+while waiting) and starting the release from CI's completion (a release needs its patch/minor/major
+choice, which a CI run can't pass on).
+
+## 2026-12-21: Tests and lint run once on GitHub, not at every step
+
+A Claude session runs the tests and lint before it opens a pull request, and CI used to run them
+again on that pull request, again on `main` after the merge and once more in the release workflow.
+Now:
+- A pull request from a Claude session (branch `claude/…`) only builds: the debug APK to try on the phone and the release build that catches R8 problems.
+- Tests and lint still run on every push to `main` (the check after a merge, which also catches two
+  pull requests that only break together), on Dependabot's pull requests and on anyone else's.
+- The release workflow no longer runs them. It refuses to publish unless CI passed on that commit
+  of `main`, and waits up to 20 minutes while that run is still busy.
+
+Wim's choice, to save Actions minutes and waiting time. Rejected: dropping the check on `main` too
+(nothing would then test Dependabot updates, or pull requests that only break together).
+
 ## 2026-12-15: Material 3 parts instead of hand-built ones
 
 - Settings rows that open a page or hold a switch use `SegmentedListItem` (`TileButton` in

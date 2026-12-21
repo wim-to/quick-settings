@@ -46,7 +46,11 @@ timeout). "adb" is `WRITE_SECURE_SETTINGS`, granted once with adb.
   those that differ from the app's), whether each setting notifies (falling back to the per-popup
   choice of earlier versions), the rows each popup leaves out, the
   saved hostnames and the seeded flag, in the backed-up DataStore `backed_up_settings`. Which tiles are added lives in
-  `device_state` (not backed up). Both are `StateFlow`s, read once at start.
+  `device_state` (not backed up). Both are `StateFlow`s, read once at start. A damaged file starts
+  empty instead of crashing the app; the phone's values then become the defaults again.
+- **What was there before** (`Memory` in `settings/Device.kt`): the color correction mode that was on
+  before grayscale, and the chargers Stay awake was on for, so switching back doesn't lose them. Kept in
+  `device_state`.
 - **Tiles** (`tile/TileServices.kt`): one `AppTileService` subclass per tile; the class names are
   how Android remembers a tile (`ScreenTileService` and `DnsTileService` are the old names). A
   popup tile is lit while something in it differs from its default and names it; a switch tile
@@ -54,7 +58,8 @@ timeout). "adb" is `WRITE_SECURE_SETTINGS`, granted once with adb.
   default. A tile without the permission it needs opens the main screen. A popup tile only counts the
   rows its popup shows. Long-press
   (`TilePreferencesActivity`): a popup tile opens Android's settings page, a single tile its popup.
-  Keyboard and Volume go through the invisible `action/ActionActivity`.
+  Keyboard and Volume go through the invisible `action/ActionActivity`. On the lock screen the USB
+  debugging, wireless debugging and Private DNS tiles (`Catalog.guarded`) ask to unlock first.
 - **Popups** (`ui/panel/`): one floating activity for every `Group`, styled like Android's Internet
   dialog, with the rows the user chose. Rows that differ from their default are highlighted. The
   tune button opens the popup's tune sheet on the main screen; Reset puts everything back. Network has radio rows for Off, Automatic and each hostname, with add and
@@ -75,10 +80,12 @@ timeout). "adb" is `WRITE_SECURE_SETTINGS`, granted once with adb.
   menu opens Permissions (with the adb guide, from Snoozer) and Instructions.
 - **Notifications** (`notify/Notifications.kt`): one per popup while a setting in it that notifies
   differs, listing those settings, with a Reset button for them, in a channel per popup (`display` and `private_dns`
-  keep their old ids).
+  keep their old ids). For Network and Developer (`Catalog.guarded`) the lock screen shows only that
+  something changed when Android hides sensitive content, and Reset asks to unlock first.
 - **Keeping in step**: `QuickSettingsApp` watches every catalogue key with a `ContentObserver`
   while the process runs, and the tiles, popups and main screen re-read them whenever they are
-  shown, so changes made in Android's Settings show up too.
+  shown, so changes made in Android's Settings show up too. Volumes aren't in those tables: an open popup
+  listens for Android's volume broadcast.
 
 ## Structure
 ```

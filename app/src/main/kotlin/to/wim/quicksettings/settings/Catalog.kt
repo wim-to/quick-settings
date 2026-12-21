@@ -79,7 +79,10 @@ object Catalog {
             access = Access.Secure,
             keys = listOf(Table.Secure to KEY_TAP_GESTURE, Table.Secure to KEY_DOUBLE_TAP),
             defaultOn = true,
-            reader = { d -> d.bool(Table.Secure, KEY_TAP_GESTURE, missing = true) },
+            reader = { d ->
+                val gesture = d.int(Table.Secure, KEY_TAP_GESTURE) ?: d.int(Table.Secure, KEY_DOUBLE_TAP)
+                gesture == null || gesture != 0
+            },
             writer = { d, on ->
                 d.put(Table.Secure, KEY_TAP_GESTURE, on)
                 d.put(Table.Secure, KEY_DOUBLE_TAP, on)
@@ -176,10 +179,13 @@ object Catalog {
     /** Android's default colour correction mode (deuteranomaly), put back when grayscale ends. */
     private const val DALTONIZER_DEFAULT = 12
 
+    /** The colour correction mode that was on before grayscale. */
+    private const val MEMORY_CORRECTION = "colour_correction"
+
     /**
      * Grayscale is colour correction in its "monochromacy" mode (0), as Bedtime mode uses it.
-     * Switching it off puts the correction mode back to Android's default, so colour correction
-     * isn't left on grayscale.
+     * Colour correction the user already had (its mode, and whether it was on) is remembered and
+     * comes back when grayscale ends; without any, the mode goes back to Android's default.
      */
     val Grayscale =
         Toggle(
@@ -192,14 +198,21 @@ object Catalog {
                     d.int(Table.Secure, KEY_DALTONIZER) == DALTONIZER_GRAYSCALE
             },
             writer = { d, on ->
+                val mode = d.int(Table.Secure, KEY_DALTONIZER)
+                val correcting = d.bool(Table.Secure, KEY_DALTONIZER_ON, missing = false)
                 if (on) {
+                    if (mode != DALTONIZER_GRAYSCALE) {
+                        d.memory.remember(MEMORY_CORRECTION, mode?.takeIf { correcting }?.toString())
+                    } else if (!correcting) {
+                        d.memory.remember(MEMORY_CORRECTION, null)
+                    }
                     d.put(Table.Secure, KEY_DALTONIZER, DALTONIZER_GRAYSCALE)
                     d.put(Table.Secure, KEY_DALTONIZER_ON, true)
-                } else {
-                    d.put(Table.Secure, KEY_DALTONIZER_ON, false)
-                    if (d.int(Table.Secure, KEY_DALTONIZER) == DALTONIZER_GRAYSCALE) {
-                        d.put(Table.Secure, KEY_DALTONIZER, DALTONIZER_DEFAULT)
-                    }
+                } else if (mode == DALTONIZER_GRAYSCALE) {
+                    val before = d.memory.recall(MEMORY_CORRECTION)?.toIntOrNull()
+                    if (before == null || !correcting) d.put(Table.Secure, KEY_DALTONIZER_ON, false)
+                    d.put(Table.Secure, KEY_DALTONIZER, before ?: DALTONIZER_DEFAULT)
+                    d.memory.remember(MEMORY_CORRECTION, null)
                 }
             },
         )
@@ -282,20 +295,38 @@ object Catalog {
 
     /** Android stores which chargers keep the screen on as bits: AC 1, USB 2, wireless 4. */
     private const val STAY_AWAKE_ALL_CHARGERS = 7
+    private const val KEY_STAY_AWAKE = "stay_on_while_plugged_in"
+
+    /** The chargers that kept the screen on when it was last switched off here. */
+    private const val MEMORY_CHARGERS = "stay_awake_chargers"
 
     val StayAwake =
         Toggle(
             id = "stay_awake",
             access = Access.Secure,
-            keys = listOf(Table.Global to "stay_on_while_plugged_in"),
+            keys = listOf(Table.Global to KEY_STAY_AWAKE),
             defaultOn = false,
-            reader = { d -> (d.int(Table.Global, "stay_on_while_plugged_in") ?: 0) != 0 },
-            writer = { d, on -> d.put(Table.Global, "stay_on_while_plugged_in", if (on) STAY_AWAKE_ALL_CHARGERS else 0) },
+            reader = { d -> (d.int(Table.Global, KEY_STAY_AWAKE) ?: 0) != 0 },
+            writer = { d, on ->
+                val now = d.int(Table.Global, KEY_STAY_AWAKE) ?: 0
+                if (!on) {
+                    if (now != 0) d.memory.remember(MEMORY_CHARGERS, now.toString())
+                    d.put(Table.Global, KEY_STAY_AWAKE, 0)
+                } else if (now == 0) {
+                    d.put(Table.Global, KEY_STAY_AWAKE, d.memory.recall(MEMORY_CHARGERS)?.toIntOrNull() ?: STAY_AWAKE_ALL_CHARGERS)
+                }
+            },
         )
 
     // ---- Network ---------------------------------------------------------------------------
 
     val PrivateDns = PrivateDnsSetting
+
+    /**
+     * The settings someone holding a locked phone must not change: debugging opens the phone to a
+     * computer, and Private DNS decides where its lookups go.
+     */
+    val guarded: Set<Tracked> by lazy { setOf(UsbDebugging, WirelessDebugging, PrivateDns) }
 
     /** Every setting, for watching changes. */
     val all: List<Setting> by lazy { Group.entries.flatMap { g -> g.rows.flatMap { listOfNotNull(it.setting, it.level) } } }

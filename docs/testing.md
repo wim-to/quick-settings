@@ -2,6 +2,11 @@
 
 ## Automatic (CI, on every pull request and push to `main`)
 
+**Pull requests from a Claude session** (branch `claude/…`) skip the tests and lint and only
+build, because the session ran them before opening the pull request (`CLAUDE.md`). They run on
+every push to `main`, on Dependabot's and on other pull requests. The release workflow doesn't run
+them again: it checks that CI passed on the commit it releases.
+
 | Check | Command | Catches |
 |---|---|---|
 | Script tests | `python3 -m unittest discover -s scripts/tests` | Version maths, keystore-secret decoding, the emulator tests' screen reader |
@@ -99,6 +104,9 @@ these checks are about how it looks on your own phone:
       settings in its popup under its name, then its tiles, all with their live state. A tap opens the popup; + offers to add the tile, a check shows once it is in Quick
       Settings. The banner shows while a permission is missing; ⋮ opens Permissions and
       Instructions.
+- [ ] **Lock screen**: with the phone locked, tap the USB debugging or Private DNS tile: Android asks
+      to unlock before anything changes. Another tile, such as Rotation, works at once.
+- [ ] **Volume keys**: open the Sound popup and press them: the slider moves along.
 - [ ] **Popup tiles**: with everything at its default the tile is off and says "Default";
       change one setting and it lights up and names it. Reset puts it back. Long-press opens
       Android's matching settings page.

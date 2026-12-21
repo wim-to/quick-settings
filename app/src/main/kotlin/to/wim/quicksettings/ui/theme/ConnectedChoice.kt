@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -19,6 +20,7 @@ import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -28,6 +30,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import to.wim.quicksettings.R
 
 /**
@@ -39,6 +42,10 @@ import to.wim.quicksettings.R
  * [icon] gives an option its own icon; without one, the chosen option shows the check.
  * [iconOnly] shows only the icons, with the labels for screen readers. [fill] spreads the buttons
  * over the full width; without it they take only the room they need.
+ *
+ * [unchosenColor] fills the unchosen buttons: the tonal secondary container, as Material's default
+ * (surfaceContainer) is the tone of the settings tiles, so on a tile they looked like plain text.
+ * On a coloured row they need another tone.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -53,11 +60,13 @@ fun <T> ConnectedChoice(
     iconOnly: Boolean = false,
     fill: Boolean = true,
     labelStyle: @Composable (T) -> TextStyle = { MaterialTheme.typography.labelLarge },
+    unchosenColor: Color = MaterialTheme.colorScheme.secondaryContainer,
+    unchosenContentColor: Color = MaterialTheme.colorScheme.onSecondaryContainer,
 ) {
     BoxWithConstraints((if (fill) modifier.fillMaxWidth() else modifier)) {
-        // In a narrow place (the tile popups) a third of the width can't hold the check, a word and
-        // Material's 24dp padding, so the words broke mid-word ("Port-rait"). There the buttons get
-        // less padding and the chosen one shows only its fill, no check.
+        // In a narrow place (a popup, or large text) a share of the width can't hold the check, a word
+        // and Material's 24dp padding, so words broke mid-word ("Syst-em"). There the buttons get less
+        // padding and the chosen one shows only its fill, no check.
         val gaps = ButtonGroupDefaults.ConnectedSpaceBetween * (options.size - 1)
         val narrow = fill && (maxWidth - gaps) / options.size < NarrowButtonWidth * LocalDensity.current.fontScale
         Row(
@@ -74,7 +83,7 @@ fun <T> ConnectedChoice(
                         (if (fill) Modifier.weight(1f) else Modifier)
                             .then(if (iconOnly) Modifier.semantics { contentDescription = text } else Modifier),
                     enabled = enabled,
-                    colors = connectedChoiceColors(),
+                    colors = ToggleButtonDefaults.colors(containerColor = unchosenColor, contentColor = unchosenContentColor),
                     shapes = connectedShapes(index, options.size),
                     contentPadding = if (narrow) PaddingValues(horizontal = 8.dp) else ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
                 ) {
@@ -84,8 +93,17 @@ fun <T> ConnectedChoice(
                         if (!iconOnly) Spacer(Modifier.size(ToggleButtonDefaults.IconSpacing))
                     }
                     if (!iconOnly) {
-                        // Two lines rather than a cut-off word when the text is large.
-                        Text(text, style = labelStyle(option), maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                        // Two lines when the text is large. A single word can't break, so it shrinks to fit.
+                        val style = labelStyle(option)
+                        val oneWord = ' ' !in text
+                        Text(
+                            text,
+                            style = style,
+                            autoSize = if (narrow && oneWord) TextAutoSize.StepBased(minFontSize = SmallestLabel / LocalDensity.current.fontScale, maxFontSize = style.fontSize) else null,
+                            maxLines = if (oneWord) 1 else 2,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
+                        )
                     }
                 }
             }
@@ -93,8 +111,11 @@ fun <T> ConnectedChoice(
     }
 }
 
-/** Below this width per button the check and full padding no longer fit beside a word. */
-private val NarrowButtonWidth = 112.dp
+/** Below this width per button (at normal text size) the check and full padding no longer fit beside a word. */
+private val NarrowButtonWidth = 120.dp
+
+/** How far a word may shrink to fit, at normal text size: large text shrinks no smaller than this either. */
+private val SmallestLabel = 10.sp
 
 /** The outer ends round, the inner ends small, as the connected group's shapes do. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -108,15 +129,3 @@ private fun connectedShapes(
         count - 1 -> ButtonGroupDefaults.connectedTrailingButtonShapes()
         else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
     }
-
-/**
- * The unchosen buttons get the tonal secondary container. Material's default for them is
- * surfaceContainer, the same tone as the settings tiles, so on a tile they looked like plain text.
- */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun connectedChoiceColors() =
-    ToggleButtonDefaults.colors(
-        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-    )

@@ -50,6 +50,10 @@ abstract class AppTileService(
 
     override fun onClick() {
         super.onClick()
+        if (tile.needsUnlock && isLocked) unlockAndRun(::tap) else tap()
+    }
+
+    private fun tap() {
         val app = quickSettingsApp
         val kind = tile.kind
         if (!AndroidRawSettings.permissions(this).allows(tile.access)) {

@@ -50,10 +50,25 @@ interface Audio {
     )
 }
 
+/**
+ * What a setting was before the app changed it, for the settings where "off" would otherwise lose
+ * the user's own value. Only true on this phone, so never backed up (see data/SettingsRepository.kt).
+ */
+interface Memory {
+    fun recall(id: String): String?
+
+    /** Null forgets [id]. */
+    fun remember(
+        id: String,
+        value: String?,
+    )
+}
+
 /** Everything a setting reads and writes. Faked in the tests. */
 class Device(
     val raw: RawSettings,
     val audio: Audio,
+    val memory: Memory,
 ) {
     fun string(
         table: Table,
