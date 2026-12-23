@@ -1,38 +1,35 @@
-Second audit of Quick Settings, 2026-12-22 (the first was on 2026-12-04). Areas: bugs, every screen, architecture, data and account security, performance, gaps in functionality.
+# Full audit of Quick Settings, 2026-12-23 (third round)
 
-# Counts
+Areas: bugs, every screen, Android code, architecture, security, performance. The list with
+evidence is in `findings.md`, the numbers in `baseline.md`, the threat model in `threat-model.md`.
 
-| Severity | Found | Fixed | Won't fix |
-| --- | --- | --- | --- |
-| Critical | 0 | 0 | 0 |
-| High | 1 | 1 | 0 |
-| Medium | 5 | 5 | 0 |
-| Low | 8 | 7 | 1 |
+| Severity | Found | Fixed | Open | Won't fix |
+| --- | --- | --- | --- | --- |
+| Critical | 0 | 0 | 0 | 0 |
+| High | 1 | 1 | 0 | 0 |
+| Medium | 1 | 1 | 0 | 0 |
+| Low | 9 | 1 | 7 | 1 |
 
-The findings with their status are in `docs/audit/findings.md`. Q-5 (a short blocking read at the
-start) stays as designed.
+# Proposals (behaviour the owner chose or would notice)
 
-# Visual pass
+- **Q-13, lock screen:** make the Stay awake and Screen timeout tiles ask to unlock, like the
+  debugging tiles. Someone holding the locked phone can now keep its screen on longer. Small risk;
+  the cost is an unlock prompt for two tiles.
+- **Q-16, unusual timeouts:** keep a timeout the app does not offer as the "short" side of the
+  tile, instead of replacing it with 1 minute.
+- **Q-17, grayscale:** remember the chosen color correction mode also when correction was off.
 
-125 rendered screenshots before and after (every popup, tune sheet and page; light, dark, German at
-200% text, Dutch landscape, tablet). Rendered on the JVM, not on a phone.
+# Verified sound
 
-# Checked and sound
-
-- Gitleaks on the full history: nothing. OSV scan of the 118 libraries in the release: nothing.
-- No account, no sync and no internet permission, so nothing can leak between accounts or devices;
-  the backup holds only `backed_up_settings`.
-- Writes are read-modify-write inside one DataStore edit, so quick changes don't overwrite each other.
-- Exported parts, PendingIntents, hostname validation, and every string in six languages.
+- Of the 26 Android settings the app uses, only the two extra dim ones are closed to reading (checked one by one against Android 12, 16 and main).
+- Debugging and Private DNS changes need an unlocked phone; every write checks the permission first.
+- Exported activities take no values from intents; all PendingIntents are immutable.
+- The backup holds only the user's choices; remembered values stay on the phone.
+- 543 rendered pictures (every popup and page; light, dark, German at 200% text) were drawn; a sample of the sheets was looked at and is clean apart from Q-20.
 
 # Residual risks
 
-The unlock prompt, the volume keys and the notifications need a real phone (`docs/testing.md`, "Manual").
-
-# Gates
-
-| Gate | Baseline | Final |
-| --- | --- | --- |
-| Unit tests | 92 pass | 100 pass |
-| Lint | 0 errors, 5 version warnings | 0 errors, 5 version warnings |
-| Script tests | 36 pass | 36 pass (untouched) |
+- Nothing ran on a phone or emulator. Q-11 is fixed from reading Android's source and has to be tried on a phone (steps in the pull request).
+- Where extra dim was changed outside the app, the app shows its own last value until the next tap.
+- The reviewer for the visual pass stopped early (usage limit); its pictures were checked by sampling, not one by one. The hostile review of the fix was done by the session that wrote it.
+- Only on GitHub, not checkable from here: branch protection, and whether the signing secrets can move into an Environment that needs approval.

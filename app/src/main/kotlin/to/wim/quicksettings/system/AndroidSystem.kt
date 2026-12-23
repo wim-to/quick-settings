@@ -43,16 +43,16 @@ class AndroidRawSettings(private val context: Context) : RawSettings {
         table: Table,
         key: String,
         value: String,
-    ) {
+    ): Boolean {
         val allowed = if (table == Table.System) canWriteSystem(context) else canWriteSecure(context)
-        if (!allowed) return
-        runCatching {
+        if (!allowed) return false
+        return runCatching {
             when (table) {
                 Table.System -> Settings.System.putString(resolver, key, value)
                 Table.Secure -> Settings.Secure.putString(resolver, key, value)
                 Table.Global -> Settings.Global.putString(resolver, key, value)
             }
-        }.onFailure { Log.w(TAG, "Could not write $key", it) }
+        }.onFailure { Log.w(TAG, "Could not write $key", it) }.getOrDefault(false)
     }
 
     companion object {

@@ -2,6 +2,21 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-23: Extra dim shows what the app wrote last (third full audit)
+
+- Android hides the two extra dim settings from apps: they are not marked readable, so since
+  Android 12 both the app-side and the provider-side check refuse the read (`Settings.java`,
+  `SettingsProvider.enforceSettingReadable`), also for an app with the adb permission. Writing is
+  allowed. The app always read "off", so extra dim could be switched on from the app but never
+  off, and the intensity slider never appeared.
+- Now, where the read fails, the app goes by what it wrote last (kept in the device-only file).
+  A change made in Android's own Settings or tile is not seen; the next tap in the app may then
+  have to be repeated. Rejected: removing extra dim (it works for the common case), and Android's
+  hidden display service (needs a system permission).
+- A write only counts when Android accepted it (`RawSettings.put` now says so).
+- A pull request from a fork always runs tests and lint, also when its branch is called
+  `claude/…`. Only this repository's own `claude/` branches skip them.
+
 ## 2026-12-22: Audit: unlock for sensitive tiles, and nothing of the user's gets lost
 
 - The USB debugging, wireless debugging and Private DNS tiles ask to unlock when tapped on the lock

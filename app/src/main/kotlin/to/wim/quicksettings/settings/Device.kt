@@ -22,12 +22,12 @@ interface RawSettings {
         key: String,
     ): String?
 
-    /** Writes [value]. Skipped quietly when the app may not write [table]. */
+    /** Writes [value]. False when it was not written: the app may not write [table], or Android refused. */
     fun put(
         table: Table,
         key: String,
         value: String,
-    )
+    ): Boolean
 }
 
 /** The volumes the Sound popup shows. */
