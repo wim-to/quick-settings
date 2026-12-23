@@ -43,7 +43,7 @@ object PrivateDnsSetting : Tracked(
         when (mode(device)) {
             DnsMode.Off -> OFF
             DnsMode.Automatic -> AUTOMATIC
-            DnsMode.Hostname -> hostnameValue(hostname(device).orEmpty())
+            DnsMode.Hostname -> hostnameValue(Hostnames.clean(hostname(device).orEmpty()))
         }
 
     /** Writes a mode, or a hostname and then the hostname mode. A missing hostname writes nothing. */
@@ -101,9 +101,9 @@ object Hostnames {
         return labels.size >= 2 && labels.all { label.matches(it) }
     }
 
-    /** The saved hostnames plus the one Android has, without duplicates, in alphabetical order. */
+    /** The saved hostnames plus those of [others] (the one Android has, the default's), without duplicates, in alphabetical order. */
     fun merge(
         saved: Collection<String>,
-        current: String?,
-    ): List<String> = (saved + listOfNotNull(current?.takeIf { it.isNotBlank() })).map(::clean).distinct().sorted()
+        vararg others: String?,
+    ): List<String> = (saved + others.filterNot { it.isNullOrBlank() }.filterNotNull()).map(::clean).distinct().sorted()
 }

@@ -24,7 +24,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -81,7 +83,11 @@ fun <T> ConnectedChoice(
                     onCheckedChange = { if (!chosen) onSelect(option) },
                     modifier =
                         (if (fill) Modifier.weight(1f) else Modifier)
-                            .then(if (iconOnly) Modifier.semantics { contentDescription = text } else Modifier),
+                            .semantics {
+                                // One of several, not a checkbox of its own.
+                                role = Role.RadioButton
+                                if (iconOnly) contentDescription = text
+                            },
                     enabled = enabled,
                     colors = ToggleButtonDefaults.colors(containerColor = unchosenColor, contentColor = unchosenContentColor),
                     shapes = connectedShapes(index, options.size),

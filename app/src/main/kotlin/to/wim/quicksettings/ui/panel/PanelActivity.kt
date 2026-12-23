@@ -25,6 +25,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import to.wim.quicksettings.action.changeInAndroid
 import to.wim.quicksettings.quickSettingsApp
 import to.wim.quicksettings.settings.Catalog
 import to.wim.quicksettings.settings.Group
@@ -107,19 +108,31 @@ class PanelActivity : ComponentActivity() {
 
     private val actions =
         PanelActions(
-            onToggle = { toggle, on -> change { app.controller.set(toggle, on) } },
-            onSelect = { choice, value -> change { app.controller.select(choice, value) } },
+            onToggle = { toggle, on ->
+                change { app.controller.set(toggle, on) }
+                if (app.controller.read(toggle) != on) changeInAndroid(listOf(toggle))
+            },
+            onSelect = { choice, value ->
+                change { app.controller.select(choice, value) }
+                if (app.controller.read(choice) != value) changeInAndroid(listOf(choice))
+            },
             // Called for every step of a drag: notifications and tiles follow once it ends.
             onLevel = { level, position -> change(sync = false) { app.controller.setLevel(level, position) } },
             onLevelFinished = { change { } },
             onWrite = { setting, value -> change { app.controller.write(setting, value) } },
             onAddHostname = ::addHostname,
-            onRemoveHostname = { app.repository.removeHostname(it) },
+            onRemoveHostname = {
+                app.controller.hostnameRemoved(it)
+                app.repository.removeHostname(it)
+            },
             onSetUp = {
                 startActivity(MainActivity.setUpIntent(this, group))
                 finish()
             },
-            onReset = { change { app.controller.reset(group) } },
+            onReset = {
+                change { app.controller.reset(group) }
+                changeInAndroid(app.controller.changes(group))
+            },
             onAllowSystemSettings = ::openWriteSettings,
             onCopyCommand = ::copyAdbCommand,
             onOpenSettings = { runCatching { startActivity(Intent(TilePreferencesActivity.settingsAction(group))) } },
@@ -129,6 +142,7 @@ class PanelActivity : ComponentActivity() {
     private fun refresh() {
         val defaults = app.repository.defaults.value
         val c = app.controller
+        val permissions = AndroidRawSettings.permissions(this)
         uiState.value =
             PanelUiState(
                 group = group,
@@ -143,10 +157,10 @@ class PanelActivity : ComponentActivity() {
                             levelPosition = row.level?.let { c.read(it) },
                         )
                     },
-                hasChanges = c.changes(group).isNotEmpty(),
-                hostnames = Hostnames.merge(defaults.hostnames, c.dnsHostname()),
+                hasChanges = c.changes(group).any { permissions.allows(it.access) },
+                hostnames = Hostnames.merge(defaults.hostnames, c.dnsHostname(), PrivateDnsSetting.hostnameOf(defaults.of(PrivateDnsSetting))),
                 savedHostnames = defaults.hostnames,
-                permissions = AndroidRawSettings.permissions(this),
+                permissions = permissions,
                 adbCommand = adbCommand(),
             )
     }

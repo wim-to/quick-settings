@@ -1,5 +1,8 @@
 package to.wim.quicksettings.settings
 
+/** Android 17: volume and ringer changes need a visible app (developer.android.com/about/versions/17/changes/bg-audio). */
+const val SDK_AUDIO_NEEDS_WINDOW = 37
+
 /** The headings tiles are grouped under on the main screen. */
 enum class Category { Display, Colour, Sound, Network, Developer, Other }
 
@@ -75,6 +78,12 @@ enum class TileId(
 
     /** Whether a tap on the lock screen asks to unlock first (see [Catalog.guarded]). */
     val needsUnlock: Boolean get() = setting in Catalog.guarded
+
+    /**
+     * Android 17 silently ignores a ringer change from an app without a visible window, so there
+     * the tile goes through the invisible ActionActivity.
+     */
+    fun needsWindow(sdk: Int): Boolean = setting == Catalog.Ringer && sdk >= SDK_AUDIO_NEEDS_WINDOW
 
     /** What the tile needs permission for. */
     val access: Access

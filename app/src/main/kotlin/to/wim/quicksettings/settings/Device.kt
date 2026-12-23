@@ -69,6 +69,8 @@ class Device(
     val raw: RawSettings,
     val audio: Audio,
     val memory: Memory,
+    /** Android's API level, for the settings whose meaning changed between versions. */
+    val sdk: Int = 36,
 ) {
     fun string(
         table: Table,

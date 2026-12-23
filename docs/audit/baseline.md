@@ -9,3 +9,10 @@
 | zizmor (workflows) | 25 findings | see Q-12, Q-14 |
 | Semgrep (Kotlin, Android and workflow rules) | 28 leads, none a finding beyond Q-14 | |
 | OSV-Scanner | not run: its service is blocked in this session | |
+
+## Fourth audit, the same day
+
+| Gate | Baseline | Final |
+| --- | --- | --- |
+| Unit tests | 103 pass | 115 pass |
+| Android lint (debug) | 0 errors, 2 warnings | the same |

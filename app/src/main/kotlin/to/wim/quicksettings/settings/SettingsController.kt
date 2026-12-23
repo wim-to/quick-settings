@@ -1,11 +1,15 @@
 package to.wim.quicksettings.settings
 
+private const val MEMORY_REMOVED_HOSTNAME = "removed_hostname"
+
 /**
  * Every change the app makes goes through here, so the rules live in one tested place.
  * [defaults] is read each time, so a default changed in a popup applies at once.
  */
 class SettingsController(
     private val device: Device,
+    /** Saves a Private DNS hostname that is about to be replaced: Android keeps only one. */
+    private val keepHostname: (String) -> Unit = {},
     private val defaults: () -> Defaults,
 ) {
     fun read(toggle: Toggle): Boolean = toggle.read(device)
@@ -44,10 +48,32 @@ class SettingsController(
     fun write(
         setting: Tracked,
         value: String,
-    ) = setting.writeEncoded(device, value)
+    ) {
+        val before = if (setting == PrivateDnsSetting) dnsHostname()?.let(Hostnames::clean) else null
+        setting.writeEncoded(device, value)
+        if (before == null) return
+        if (before == dnsHostname()?.let(Hostnames::clean)) return
+        // One the user removed from the list may go.
+        if (Hostnames.isValid(before) && before != device.memory.recall(MEMORY_REMOVED_HOSTNAME)) keepHostname(before)
+        device.memory.remember(MEMORY_REMOVED_HOSTNAME, null)
+    }
+
+    /** The user removed [name] from the list. Android may still have it, so it isn't saved again later. */
+    fun hostnameRemoved(name: String) = device.memory.remember(MEMORY_REMOVED_HOSTNAME, name)
+
+    /**
+     * Whether a notification's Reset for [changes] needs a window: Android 17 ignores a ringer
+     * change without one, and what Android may refuse has to be shown elsewhere.
+     */
+    fun resetNeedsWindow(
+        changes: List<Tracked>,
+        sdk: Int,
+    ): Boolean =
+        (Catalog.Ringer in changes && (sdk >= SDK_AUDIO_NEEDS_WINDOW || read(Catalog.Ringer) == Catalog.RINGER_SILENT)) ||
+            (Catalog.TouchVibration in changes && !read(Catalog.TouchVibration))
 
     /** Puts one setting back to its default. */
-    fun reset(setting: Tracked) = setting.writeEncoded(device, defaults().of(setting))
+    fun reset(setting: Tracked) = write(setting, defaults().of(setting))
 
     /** Puts everything changed in [group]'s popup back to its default. */
     fun reset(group: Group) = changes(group).forEach(::reset)
@@ -56,18 +82,17 @@ class SettingsController(
     fun resetNotified(group: Group) = notifiedChanges(group).forEach(::reset)
 
     /**
-     * What a tap on a one-tap tile (or a shortcut to it) does. False when nothing changed:
-     * Private DNS without any hostname, or a tile that doesn't change a setting.
+     * What a tap on a one-tap tile does. False when nothing changed: Private DNS without any
+     * hostname, a setting Android refused to change (the ringer on Silent, touch vibration that
+     * Android's Settings switched off), or a tile that doesn't change a setting.
      */
     fun tap(tile: TileId): Boolean =
         when (val kind = tile.kind) {
             is TileKind.Switch -> {
-                toggle(kind.toggle)
-                true
+                toggle(kind.toggle) == read(kind.toggle)
             }
             is TileKind.Cycle -> {
-                cycle(kind.choice)
-                true
+                cycle(kind.choice) == read(kind.choice)
             }
             TileKind.Timeout -> {
                 toggleTimeout()
@@ -117,17 +142,17 @@ class SettingsController(
      */
     fun toggleDns(): Boolean {
         if (dnsOnHostname()) {
-            PrivateDnsSetting.writeEncoded(device, PrivateDnsSetting.AUTOMATIC)
+            write(PrivateDnsSetting, PrivateDnsSetting.AUTOMATIC)
             return true
         }
         val named = PrivateDnsSetting.hostnameOf(defaults().of(PrivateDnsSetting))?.takeIf { it.isNotBlank() }
         return when {
             named != null -> {
-                PrivateDnsSetting.writeEncoded(device, PrivateDnsSetting.hostnameValue(named))
+                write(PrivateDnsSetting, PrivateDnsSetting.hostnameValue(named))
                 true
             }
             !PrivateDnsSetting.hostname(device).isNullOrBlank() -> {
-                PrivateDnsSetting.writeEncoded(device, PrivateDnsSetting.ANY_HOSTNAME)
+                write(PrivateDnsSetting, PrivateDnsSetting.ANY_HOSTNAME)
                 true
             }
             else -> false

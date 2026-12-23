@@ -97,7 +97,7 @@
     <string name="panel_use_current">Utiliser l\'actuel</string>
     <string name="ringer_silent">Silencieux</string>
     <string name="ringer_sound">Son</string>
-    <string name="ringer_title">Sonnerie</string>
+    <string name="ringer_title">Mode de sonnerie</string>
     <string name="ringer_vibrate">Vibreur</string>
     <string name="rotation_auto">Auto</string>
     <string name="rotation_landscape">Paysage</string>

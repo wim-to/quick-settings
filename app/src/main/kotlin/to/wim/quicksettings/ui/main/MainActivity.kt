@@ -8,9 +8,12 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager.PERMISSION_GRANTED
+import android.database.ContentObserver
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -23,8 +26,10 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import to.wim.quicksettings.quickSettingsApp
+import to.wim.quicksettings.settings.Catalog
 import to.wim.quicksettings.settings.Group
 import to.wim.quicksettings.settings.Hostnames
+import to.wim.quicksettings.settings.PrivateDnsSetting
 import to.wim.quicksettings.settings.TileId
 import to.wim.quicksettings.system.AndroidRawSettings
 import to.wim.quicksettings.tile.TileLook
@@ -40,6 +45,11 @@ class MainActivity : ComponentActivity() {
 
     /** A tune sheet asked for in the intent (a popup's own tune button). */
     private val setUpRequest = mutableStateOf<SetUp?>(null)
+
+    private val observer =
+        object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) = refresh()
+        }
 
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -57,7 +67,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (savedInstanceState == null) setUpRequest.value = SetUp.parse(intent?.getStringExtra(EXTRA_SET_UP))
+        if (savedInstanceState == null) setUpRequest.value = setUpOf(intent)
         refresh()
         val repository = quickSettingsApp.repository
         lifecycleScope.launch { repository.defaults.combine(repository.addedTiles) { _, _ -> }.collect { refresh() } }
@@ -92,14 +102,23 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        setUpRequest.value = SetUp.parse(intent.getStringExtra(EXTRA_SET_UP))
+        setUpRequest.value = setUpOf(intent)
     }
 
     override fun onResume() {
         super.onResume()
         // Permissions and settings may have changed in Settings or with adb meanwhile.
         refresh()
+        // A tile in the shade changes settings without pausing this screen.
+        Catalog.all.flatMap { it.keys }.distinct().forEach { (table, key) ->
+            contentResolver.registerContentObserver(AndroidRawSettings.uri(table, key), false, observer)
+        }
         quickSettingsApp.sync()
+    }
+
+    override fun onPause() {
+        contentResolver.unregisterContentObserver(observer)
+        super.onPause()
     }
 
     private fun refresh() {
@@ -116,8 +135,9 @@ class MainActivity : ComponentActivity() {
                         TileCard(tile, look.active, look.subtitle, added = tile in added)
                     },
                 defaults = defaults,
-                hostnames = Hostnames.merge(defaults.hostnames, dnsHostname),
+                hostnames = Hostnames.merge(defaults.hostnames, dnsHostname, PrivateDnsSetting.hostnameOf(defaults.of(PrivateDnsSetting))),
                 dnsHostname = dnsHostname,
+                currentIsDefault = Group.entries.filter { quickSettingsApp.controller.currentAsDefaults(it, defaults) == defaults }.toSet(),
                 adbCommand = PanelActivity.adbCommand(packageName),
             )
     }
@@ -170,6 +190,9 @@ class MainActivity : ComponentActivity() {
         private const val PLATFORM_TOOLS = "https://developer.android.com/tools/releases/platform-tools"
 
         private const val EXTRA_SET_UP = "set_up"
+
+        /** Any app can start this screen, also with extras that can't be read. */
+        private fun setUpOf(intent: Intent?): SetUp? = SetUp.parse(runCatching { intent?.getStringExtra(EXTRA_SET_UP) }.getOrNull())
 
         fun intent(context: Context): Intent =
             Intent(context, MainActivity::class.java)

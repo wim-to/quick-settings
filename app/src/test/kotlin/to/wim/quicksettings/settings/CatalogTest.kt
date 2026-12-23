@@ -248,4 +248,68 @@ class CatalogTest {
     fun `every tracked default is valid`() {
         Catalog.all.filterIsInstance<Tracked>().forEach { assertTrue(it.id, it.isValid(it.appDefault)) }
     }
+
+    @Test
+    fun `tap to wake follows the key that Android's Settings changed`() {
+        for (changed in listOf("doze_tap_gesture", "double_tap_to_wake")) {
+            val (d, raw) = device()
+            Catalog.TapToWake.write(d, true)
+            raw.values["secure/$changed"] = "0"
+            assertFalse(changed, Catalog.TapToWake.read(d))
+            raw.values["secure/$changed"] = "1"
+            assertTrue(changed, Catalog.TapToWake.read(d))
+        }
+    }
+
+    @Test
+    fun `extra dim is off again after the phone restarted`() {
+        val (d, raw) = device("global/boot_count" to "7")
+        raw.unreadable += "secure/reduce_bright_colors_activated"
+        Catalog.ExtraDim.write(d, true)
+        assertTrue(Catalog.ExtraDim.read(d))
+        raw.values["global/boot_count"] = "8"
+        assertFalse(Catalog.ExtraDim.read(d))
+        Catalog.ExtraDim.write(d, true)
+        assertTrue(Catalog.ExtraDim.read(d))
+    }
+
+    @Test
+    fun `before Android 16 the extra dim level is a strength between 25 and 90`() {
+        val (d, raw) = device(sdk = 35)
+        assertEquals(25f / 65, Catalog.ExtraDimLevel.read(d), 0.001f)
+        Catalog.ExtraDimLevel.write(d, 0f)
+        assertEquals("25", raw.values["secure/reduce_bright_colors_level"])
+        Catalog.ExtraDimLevel.write(d, 1f)
+        assertEquals("90", raw.values["secure/reduce_bright_colors_level"])
+        assertEquals(1f, Catalog.ExtraDimLevel.read(d), 0.001f)
+    }
+
+    @Test
+    fun `a colour correction mode that was chosen but off comes back switched off`() {
+        val (d, raw) =
+            device("secure/accessibility_display_daltonizer_enabled" to "0", "secure/accessibility_display_daltonizer" to "11")
+        Catalog.Grayscale.write(d, true)
+        Catalog.Grayscale.write(d, false)
+        assertEquals("11", raw.values["secure/accessibility_display_daltonizer"])
+        assertEquals("0", raw.values["secure/accessibility_display_daltonizer_enabled"])
+    }
+
+    @Test
+    fun `touch vibration with its strength on zero is off`() {
+        assertTrue(Catalog.TouchVibration.read(device().first))
+        val (d, _) = device("system/haptic_feedback_enabled" to "1", "system/haptic_feedback_intensity" to "0")
+        assertFalse(Catalog.TouchVibration.read(d))
+    }
+
+    @Test
+    fun `extra dim stored by an earlier version also ends at the next restart`() {
+        val (d, raw) = device("global/boot_count" to "7")
+        raw.unreadable += "secure/reduce_bright_colors_activated"
+        d.memory.remember("extra_dim", "1")
+        Catalog.noteExtraDimBoot(d)
+        assertTrue(Catalog.ExtraDim.read(d))
+        raw.values["global/boot_count"] = "8"
+        Catalog.noteExtraDimBoot(d)
+        assertFalse(Catalog.ExtraDim.read(d))
+    }
 }
