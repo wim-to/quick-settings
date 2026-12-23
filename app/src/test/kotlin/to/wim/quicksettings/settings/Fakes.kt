@@ -36,12 +36,19 @@ class FakeAudio(
 ) : Audio {
     /** Do Not Disturb holds the phone silent: Android refuses to leave Silent. */
     var refuseRinger = false
+
+    /** A tablet without a vibration motor. */
+    override var canVibrate = true
+
+    override fun steps(stream: Stream) = if (stream == Stream.Media) 25 else 7
+
     val volumes = mutableMapOf<Stream, Float>()
 
     override fun ringer() = ringerMode
 
     override fun setRinger(ringer: RingerMode) {
-        if (!refuseRinger) ringerMode = ringer
+        // Android makes the phone silent when it can't vibrate.
+        if (!refuseRinger) ringerMode = if (ringer == RingerMode.Vibrate && !canVibrate) RingerMode.Silent else ringer
     }
 
     override fun volume(stream: Stream) = volumes[stream] ?: 0.5f

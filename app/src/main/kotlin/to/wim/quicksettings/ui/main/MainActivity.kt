@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import to.wim.quicksettings.quickSettingsApp
 import to.wim.quicksettings.settings.Catalog
+import to.wim.quicksettings.settings.Choice
 import to.wim.quicksettings.settings.Group
 import to.wim.quicksettings.settings.Hostnames
 import to.wim.quicksettings.settings.PrivateDnsSetting
@@ -135,6 +136,7 @@ class MainActivity : ComponentActivity() {
                         TileCard(tile, look.active, look.subtitle, added = tile in added)
                     },
                 defaults = defaults,
+                offered = Catalog.all.filterIsInstance<Choice>().associateWith { quickSettingsApp.controller.offered(it) },
                 hostnames = Hostnames.merge(defaults.hostnames, dnsHostname, PrivateDnsSetting.hostnameOf(defaults.of(PrivateDnsSetting))),
                 dnsHostname = dnsHostname,
                 currentIsDefault = Group.entries.filter { quickSettingsApp.controller.currentAsDefaults(it, defaults) == defaults }.toSet(),
@@ -203,5 +205,8 @@ class MainActivity : ComponentActivity() {
             context: Context,
             group: Group,
         ): Intent = intent(context).putExtra(EXTRA_SET_UP, SetUp.Popup(group).key)
+
+        /** Opens the Permissions page, with the steps for the one-time command. */
+        fun permissionsIntent(context: Context): Intent = intent(context).putExtra(EXTRA_SET_UP, SetUp.Permissions.key)
     }
 }

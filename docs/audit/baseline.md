@@ -1,3 +1,13 @@
+# Baseline: Quick Settings, 2026-12-23 (fifth round)
+
+| Gate | Baseline | Final |
+| --- | --- | --- |
+| Unit tests | 115 pass | 126 pass |
+| Android lint (debug) | 0 errors, 2 warnings ("newer version available") | 0 errors, 1 warning |
+| gitleaks, full history | no leaks | |
+| zizmor (workflows) | traced, nothing reachable | |
+| OSV-Scanner | not run: its service is blocked in this session | |
+
 # Baseline: Quick Settings, 2026-12-23
 
 | Gate | Baseline | Final |

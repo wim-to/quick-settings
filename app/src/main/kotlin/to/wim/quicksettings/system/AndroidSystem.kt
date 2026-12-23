@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.net.Uri
+import android.os.VibratorManager
 import android.provider.Settings
 import android.util.Log
 import to.wim.quicksettings.notify.Notifications
@@ -87,6 +88,10 @@ class AndroidRawSettings(private val context: Context) : RawSettings {
 class AndroidAudio(context: Context) : Audio {
     private val audio = context.getSystemService(AudioManager::class.java)
 
+    override val canVibrate: Boolean by lazy {
+        context.getSystemService(VibratorManager::class.java)?.defaultVibrator?.hasVibrator() ?: true
+    }
+
     override fun ringer(): RingerMode =
         when (audio?.ringerMode) {
             AudioManager.RINGER_MODE_VIBRATE -> RingerMode.Vibrate
@@ -102,6 +107,11 @@ class AndroidAudio(context: Context) : Audio {
                 RingerMode.Silent -> AudioManager.RINGER_MODE_SILENT
             }
         runCatching { audio?.ringerMode = mode }.onFailure { Log.w(TAG, "Could not set the ringer", it) }
+    }
+
+    override fun steps(stream: Stream): Int {
+        val am = audio ?: return 1
+        return (am.getStreamMaxVolume(type(stream)) - am.getStreamMinVolume(type(stream))).coerceAtLeast(1)
     }
 
     override fun volume(stream: Stream): Float {

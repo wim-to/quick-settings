@@ -1,3 +1,18 @@
+# Fifth full audit of Quick Settings, 2026-12-23
+
+The first of the rounds that go on until two in a row find nothing Critical or High.
+
+| Severity | Found | Fixed | Open |
+| --- | --- | --- | --- |
+| Critical | 0 | 0 | 0 |
+| High | 0 | 0 | 0 |
+| Medium | 4 | 4 | 0 |
+| Low | 5 | 5 | 0 |
+
+The list is in `findings.md` (Q-40 to Q-48).
+
+Residual risk: nothing ran on a phone or emulator. Q-41 has to be tried with TalkBack.
+
 # Fourth full audit of Quick Settings, 2026-12-23
 
 | Severity | Found | Fixed | Open |
@@ -42,7 +57,7 @@ evidence is in `findings.md`, the numbers in `baseline.md`, the threat model in 
 
 - Of the 26 Android settings the app uses, only the two extra dim ones are closed to reading (checked one by one against Android 12, 16 and main).
 - Debugging and Private DNS changes need an unlocked phone; every write checks the permission first.
-- Exported activities take no values from intents; all PendingIntents are immutable.
+- Exported activities match the values they take from intents against fixed lists; all PendingIntents are immutable.
 - The backup holds only the user's choices; remembered values stay on the phone.
 - 543 rendered pictures (every popup and page; light, dark, German at 200% text) were drawn; a sample of the sheets was looked at and is clean apart from Q-20.
 

@@ -67,8 +67,9 @@ class TilesTest {
         assertTrue(p.allows(Access.None))
         assertTrue(p.allows(Access.System))
         assertFalse(p.allows(Access.Secure))
-        assertTrue(p.anyMissing)
-        assertFalse(Permissions(system = true, secure = true, notifications = true).anyMissing)
+        assertTrue(p.tilesNeedOne)
+        assertFalse(Permissions(system = true, secure = true, notifications = true).tilesNeedOne)
+        assertFalse(Permissions(system = true, secure = true, notifications = false).tilesNeedOne)
     }
 
     @Test

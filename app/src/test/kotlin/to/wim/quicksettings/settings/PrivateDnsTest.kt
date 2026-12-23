@@ -84,4 +84,12 @@ class PrivateDnsTest {
         val (d, _) = device("global/private_dns_mode" to "hostname", "global/private_dns_specifier" to "DNS.Example.com")
         assertEquals("hostname:dns.example.com", PrivateDnsSetting.encoded(d))
     }
+
+    @Test
+    fun `an IP address is not a hostname, as in Android's own field`() {
+        assertFalse(Hostnames.isValid("1.1.1.1"))
+        assertFalse(Hostnames.isValid("dns.example.1com"))
+        assertTrue(Hostnames.isValid("1dot1dot1dot1.cloudflare-dns.com"))
+        assertTrue(Hostnames.isValid("1.example.com"))
+    }
 }

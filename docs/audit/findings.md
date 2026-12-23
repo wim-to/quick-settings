@@ -1,3 +1,26 @@
+# Findings: Quick Settings, 2026-12-23 (fifth full audit)
+
+Three fresh reviewers for this app and two shared with Snoozer (security, screens) read the code
+without the earlier list. Nothing Critical or High. The claims about Android were checked in
+Android's source (releases 12, 14 and 16).
+
+| Id | Area | Title | Severity | Evidence | Status | Where |
+| --- | --- | --- | --- | --- | --- | --- |
+| Q-40 | bug | On a device without a vibration motor the ringer offered Vibrate, which Android turns into Silent | Medium | CONFIRMED in Android's source (`AudioService`), test | FIXED | `Catalog`, `Setting` |
+| Q-41 | a11y | With TalkBack or a keyboard the volume sliders did not move a full step and brightness could get stuck at its lowest | Medium | CONFIRMED, code path | FIXED, to be tried on a phone | `PanelScreen` |
+| Q-42 | bug | An IP address was accepted as Private DNS hostname; Android needs a name, so there was no internet | Medium | CONFIRMED in Android's source, test | FIXED | `PrivateDns` |
+| Q-43 | data | After the first start (or any change while the app was starting) the app could keep showing the old choices until the next change: a fault in DataStore 1.2.1 | Medium | CONFIRMED: 62 of 935 tries, a test, and DataStore's source | FIXED: DataStore 1.3.0, 0 of 37,000 tries | `libs.versions.toml`, `SettingsRepositoryTest` |
+| Q-44 | bug | Touch vibration was shown as on when vibration is off as a whole; animations as normal when only one of the three was | Low | CONFIRMED, tests | FIXED | `Catalog` |
+| Q-45 | bug | A removed hostname could be saved to the list again; a stored default the device can't do was still used | Low | CONFIRMED, tests | FIXED | `SettingsController` |
+| Q-46 | visual | The unchosen buttons and slider tracks hardly stood out on the grey rows | Low | CONFIRMED, screenshot | FIXED, redrawn | `PanelScreen` |
+| Q-47 | bug | The banner on the main screen also showed when only the notification permission was missing, which no tile needs; the popup's setup card gave a command without its instructions | Low | CONFIRMED, test | FIXED | `Tiles`, `PanelScreen` |
+| Q-48 | visual | The layout for large text started just above 130%; the check button had no full name for screen readers; small wording slips in Dutch, German and French | Low | CONFIRMED | FIXED | `MainScreen`, strings |
+
+Changed since the fourth audit: the "Night Light schedule" part of Q-38 is withdrawn, nothing in
+Android's source supports it. The always-on part stays OPEN: the only effect is a wrong "off" until
+the first tap. Q-13, Q-14, Q-16, Q-20, Q-21, Q-36, Q-37 and Q-39 are unchanged. Another app drawing
+over the permission buttons is WON'T FIX: Android 12, the minimum, already blocks those taps.
+
 # Findings: Quick Settings, 2026-12-23 (third and fourth full audit)
 
 Four reviewers read the code without the earlier findings; claims about Android were checked in

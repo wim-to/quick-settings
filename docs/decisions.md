@@ -2,6 +2,16 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-23: Only what the device can do (fifth full audit)
+
+- **Vibrate is only offered with a vibration motor.** Android turns it into Silent otherwise. With Sound as the
+  only option left, the ringer row and its default disappear.
+- **A Private DNS hostname can't be an IP address,** as in Android's own field.
+- **Volume sliders have Android's steps,** so TalkBack and arrow keys move one step. The marks are
+  hidden; they would clutter a slider with 25 steps.
+- **DataStore 1.3.0.** In 1.2 someone who started reading during a write kept the old value until the
+  next change. A test holds a write open to check this.
+
 ## 2026-12-23: Only main can be signed with the real key
 
 - **The signing key moves to a GitHub environment, `release`, that only `main` can use.** As a

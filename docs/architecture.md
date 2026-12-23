@@ -19,7 +19,7 @@ change, where Android keeps it and what it needs.
 | Color | Extra dim + intensity | `Secure` `reduce_bright_colors_activated`, `reduce_bright_colors_level` (write only: Android refuses the read, so the app shows what it wrote last, and off after a restart; strength 25–90 before Android 16, a percentage from 16 on) | adb | phone's* |
 | Color | Grayscale | `Secure` `accessibility_display_daltonizer_enabled` + `accessibility_display_daltonizer` = 0 | adb | phone's* |
 | Color | Color inversion | `Secure` `accessibility_display_inversion_enabled` | adb | phone's* |
-| Sound | Ringer (sound / vibrate) | `AudioManager.ringerMode` (mirrored in `Global` `mode_ringer`) | none | phone's* |
+| Sound | Ringer (sound / vibrate; vibrate only with a vibration motor) | `AudioManager.ringerMode` (mirrored in `Global` `mode_ringer`) | none | phone's* |
 | Sound | Media, ring, notification, alarm volume (sliders) | `AudioManager` stream volumes | none | (none) |
 | Sound | Touch vibration | `System` `haptic_feedback_enabled` (off too while `haptic_feedback_intensity` is 0, which only Android's Settings can change) | Modify system settings | phone's* |
 | Sound | Pop-up notifications | `Global` `heads_up_notifications_enabled` | adb | phone's* |
@@ -27,7 +27,7 @@ change, where Android keeps it and what it needs.
 | Developer | Wireless debugging | `Global` `adb_wifi_enabled` | adb | phone's* |
 | Developer | Animations (off / 0.5× / 1×) | `Global` `window_animation_scale`, `transition_animation_scale`, `animator_duration_scale` | adb | phone's* |
 | Developer | Stay awake while charging | `Global` `stay_on_while_plugged_in` (7 = every charger) | adb | phone's* |
-| Network | Private DNS (off / automatic / a hostname) | `Global` `private_dns_mode`, `private_dns_specifier` | adb | any hostname |
+| Network | Private DNS (off / automatic / a hostname, not an IP address) | `Global` `private_dns_mode`, `private_dns_specifier` | adb | any hostname |
 
 \* The first start takes the phone's value as the default of every setting (`Catalog.seeded`,
 `SettingsController.seedDefaults`), so nothing lights up after installing. A value in the column

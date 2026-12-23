@@ -94,11 +94,14 @@ object Hostnames {
             .removePrefix("tls://")
             .trimEnd('/')
 
-    /** A hostname with at least one dot, like Android's own field accepts. */
+    /**
+     * A hostname with at least one dot, like Android's own field accepts. That field refuses a last
+     * part that starts with a digit, and with it every IP address.
+     */
     fun isValid(name: String): Boolean {
         if (name.length > 253) return false
         val labels = name.split('.')
-        return labels.size >= 2 && labels.all { label.matches(it) }
+        return labels.size >= 2 && labels.all { label.matches(it) } && !labels.last().first().isDigit()
     }
 
     /** The saved hostnames plus those of [others] (the one Android has, the default's), without duplicates, in alphabetical order. */
