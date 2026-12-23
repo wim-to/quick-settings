@@ -41,6 +41,12 @@ interface Audio {
 
     fun setRinger(ringer: RingerMode)
 
+    /** Without a vibration motor Android makes "vibrate" silent, with Do Not Disturb. */
+    val canVibrate: Boolean
+
+    /** How many steps Android divides this volume in. */
+    fun steps(stream: Stream): Int
+
     /** 0..1. */
     fun volume(stream: Stream): Float
 

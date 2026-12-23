@@ -297,7 +297,8 @@ object Catalog {
 
     /**
      * Sound or vibrate. Silent isn't offered: Android ties it to Do Not Disturb, which needs a
-     * permission the app doesn't ask for. Android mirrors the mode in Global "mode_ringer".
+     * permission the app doesn't ask for. Vibrate isn't offered on a device without a vibration
+     * motor (most tablets), where Android turns it into Silent. Android mirrors the mode in Global "mode_ringer".
      */
     val Ringer =
         Choice(
@@ -318,6 +319,7 @@ object Catalog {
                     if (v == RINGER_VIBRATE) RingerMode.Vibrate else RingerMode.Normal,
                 )
             },
+            offers = { d, v -> v != RINGER_VIBRATE || d.audio.canVibrate },
         )
 
     val MediaVolume = volume("volume_media", Stream.Media)
@@ -328,19 +330,26 @@ object Catalog {
     private const val KEY_TOUCH_VIBRATION = "haptic_feedback_enabled"
     private const val KEY_TOUCH_VIBRATION_STRENGTH = "haptic_feedback_intensity"
 
+    /** Android 13's switch for all vibration; earlier versions keep the key without using it. */
+    private const val KEY_VIBRATION = "vibrate_on"
+    private const val SDK_VIBRATION_SWITCH = 33
+
     /**
      * "Touch feedback" (vibration on taps). A public System setting, but Android's own Settings
      * also puts the strength on 0 when it is switched off there. Apps can read that and not write
-     * it, so then only Android's Settings can switch it on again.
+     * it, so then only Android's Settings can switch it on again. The same goes for its switch for
+     * all vibration.
      */
     val TouchVibration =
         Toggle(
             id = "touch_vibration",
             access = Access.System,
-            keys = listOf(Table.System to KEY_TOUCH_VIBRATION, Table.System to KEY_TOUCH_VIBRATION_STRENGTH),
+            keys = listOf(Table.System to KEY_TOUCH_VIBRATION, Table.System to KEY_TOUCH_VIBRATION_STRENGTH, Table.System to KEY_VIBRATION),
             defaultOn = true,
             reader = { d ->
-                d.bool(Table.System, KEY_TOUCH_VIBRATION, missing = true) && d.bool(Table.System, KEY_TOUCH_VIBRATION_STRENGTH, missing = true)
+                d.bool(Table.System, KEY_TOUCH_VIBRATION, missing = true) &&
+                    d.bool(Table.System, KEY_TOUCH_VIBRATION_STRENGTH, missing = true) &&
+                    (d.sdk < SDK_VIBRATION_SWITCH || d.bool(Table.System, KEY_VIBRATION, missing = true))
             },
             writer = { d, on -> d.put(Table.System, KEY_TOUCH_VIBRATION, on) },
         )
@@ -359,7 +368,10 @@ object Catalog {
     const val ANIMATIONS_NORMAL = "1"
     private val ANIMATION_KEYS = listOf("window_animation_scale", "transition_animation_scale", "animator_duration_scale")
 
-    /** The three animation scales of Developer options, set together. Read from the first. */
+    /**
+     * The three animation scales of Developer options, set together. When they differ, the one that
+     * isn't normal shows.
+     */
     val Animations =
         Choice(
             id = "animations",
@@ -367,7 +379,10 @@ object Catalog {
             keys = ANIMATION_KEYS.map { Table.Global to it },
             options = listOf(ANIMATIONS_OFF, ANIMATIONS_HALF, ANIMATIONS_NORMAL),
             appDefault = ANIMATIONS_NORMAL,
-            reader = { d -> formatScale(d.float(Table.Global, ANIMATION_KEYS.first()) ?: 1f) },
+            reader = { d ->
+                val scales = ANIMATION_KEYS.map { formatScale(d.float(Table.Global, it) ?: 1f) }
+                scales.firstOrNull { it != ANIMATIONS_NORMAL } ?: ANIMATIONS_NORMAL
+            },
             writer = { d, v -> ANIMATION_KEYS.forEach { d.put(Table.Global, it, v) } },
         )
 
@@ -449,5 +464,6 @@ object Catalog {
         keys = emptyList(),
         reader = { d -> d.audio.volume(stream) },
         writer = { d, p -> d.audio.setVolume(stream, p) },
+        stepper = { d -> d.audio.steps(stream) },
     )
 }

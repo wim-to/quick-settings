@@ -40,8 +40,11 @@ data class Defaults(
 
     fun shows(row: Row): Boolean = row.setting.id !in hiddenRows
 
-    /** The rows [group]'s popup shows; all of them if every one was left out. */
-    fun rowsOf(group: Group): List<Row> = group.rows.filter(::shows).ifEmpty { group.rows }
+    /** The rows [group]'s popup shows, of the ones this device has; all of them if every one was left out. */
+    fun rowsOf(
+        group: Group,
+        available: (Row) -> Boolean = { true },
+    ): List<Row> = group.rows.filter(available).let { rows -> rows.filter(::shows).ifEmpty { rows } }
 
     /** The settings with a default that [group]'s popup shows. */
     fun trackedOf(group: Group): List<Tracked> = rowsOf(group).mapNotNull { it.setting as? Tracked }

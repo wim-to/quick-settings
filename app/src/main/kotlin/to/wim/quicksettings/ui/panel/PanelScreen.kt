@@ -39,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -91,6 +92,10 @@ data class RowState(
     val changed: Boolean = false,
     val position: Float? = null,
     val levelPosition: Float? = null,
+    /** In how many steps Android divides the slider, or null when it moves smoothly. */
+    val steps: Int? = null,
+    /** The options of a choice that this device can do. */
+    val options: List<String> = (row.setting as? Choice)?.options.orEmpty(),
 )
 
 data class PanelUiState(
@@ -120,6 +125,8 @@ class PanelActions(
     val onReset: () -> Unit = {},
     val onAllowSystemSettings: () -> Unit = {},
     val onCopyCommand: () -> Unit = {},
+    /** The main screen's page that explains the command step by step. */
+    val onOpenInstructions: () -> Unit = {},
     val onOpenSettings: () -> Unit = {},
     val onDone: () -> Unit = {},
 )
@@ -228,6 +235,7 @@ private fun SetupCards(
             command = state.adbCommand,
             button = stringResource(R.string.setup_secure_button),
             onClick = actions.onCopyCommand,
+            onOpenInstructions = actions.onOpenInstructions,
         )
     }
 }
@@ -262,10 +270,10 @@ private fun liveRows(
                 }
             setting is Choice ->
                 listOf<RowContent> { shape ->
-                    ChoiceRow(setting, rs.value, rs.changed, enabled, shape) { actions.onSelect(setting, it) }
+                    ChoiceRow(setting, rs.options, rs.value, rs.changed, enabled, shape) { actions.onSelect(setting, it) }
                 }
             setting is Level ->
-                listOf<RowContent> { shape -> LevelRow(setting, rs.position ?: 0f, enabled, shape, actions) }
+                listOf<RowContent> { shape -> LevelRow(setting, rs.position ?: 0f, rs.steps, enabled, shape, actions) }
             else -> emptyList()
         }
     }
@@ -324,10 +332,45 @@ private fun rowColors(highlighted: Boolean): Pair<Color, Color> =
         MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurface
     }
 
-/** On a highlighted row the rest of the track would have nearly the row's own colour. */
+/**
+ * A slider that a screen reader and the arrow keys can move as well. A volume has few steps, so it
+ * moves in those (without marks for them). A smooth one keeps the position asked for until Android's
+ * value follows: a small move at the dark end of the brightness rounds to the same brightness, and
+ * would otherwise start from there again each time.
+ */
 @Composable
-private fun sliderColors(highlighted: Boolean) =
-    if (highlighted) SliderDefaults.colors(inactiveTrackColor = MaterialTheme.colorScheme.surface) else SliderDefaults.colors()
+private fun LevelSlider(
+    level: Level,
+    position: Float,
+    enabled: Boolean,
+    actions: PanelActions,
+    modifier: Modifier = Modifier,
+    steps: Int? = null,
+) {
+    var asked by remember(position) { mutableFloatStateOf(position) }
+    val shown = if (steps == null) asked else position
+    Slider(
+        // Android may refuse a volume (Do Not Disturb), so a stepped slider shows only what it has.
+        value = shown,
+        onValueChange = {
+            asked = it
+            actions.onLevel(level, it)
+        },
+        onValueChangeFinished = actions.onLevelFinished,
+        enabled = enabled,
+        steps = if (steps == null) 0 else (steps - 1).coerceAtLeast(0),
+        // The rest of the track would have nearly the row's own colour.
+        colors =
+            SliderDefaults.colors(
+                inactiveTrackColor = MaterialTheme.colorScheme.surface,
+                activeTickColor = Color.Transparent,
+                inactiveTickColor = Color.Transparent,
+                disabledActiveTickColor = Color.Transparent,
+                disabledInactiveTickColor = Color.Transparent,
+            ),
+        modifier = modifier.named(stringResource(titleOf(level)), shown),
+    )
+}
 
 @Composable
 private fun RowSurface(
@@ -376,14 +419,7 @@ private fun BrightnessRow(
                     }
                 }
             }
-            Slider(
-                value = position,
-                onValueChange = { actions.onLevel(Catalog.Brightness, it) },
-                onValueChangeFinished = actions.onLevelFinished,
-                enabled = enabled,
-                modifier = Modifier.fillMaxWidth().padding(end = 4.dp).named(stringResource(R.string.brightness_title), position),
-                colors = sliderColors(rs.changed),
-            )
+            LevelSlider(Catalog.Brightness, position, enabled, actions, Modifier.fillMaxWidth().padding(end = 4.dp))
         }
     }
 }
@@ -407,14 +443,7 @@ private fun ToggleRow(
             if (level != null) {
                 Column(Modifier.padding(start = 56.dp, end = 16.dp, bottom = 8.dp)) {
                     Text(stringResource(titleOf(level)), style = MaterialTheme.typography.bodyMedium)
-                    Slider(
-                        value = levelPosition ?: 0f,
-                        onValueChange = { actions.onLevel(level, it) },
-                        onValueChangeFinished = actions.onLevelFinished,
-                        enabled = levelEnabled,
-                        colors = sliderColors(highlighted),
-                        modifier = Modifier.named(stringResource(titleOf(level)), levelPosition ?: 0f),
-                    )
+                    LevelSlider(level, levelPosition ?: 0f, levelEnabled, actions)
                 }
             }
         }
@@ -452,6 +481,7 @@ private fun SwitchContent(
 @Composable
 private fun ChoiceRow(
     choice: Choice,
+    options: List<String>,
     value: String?,
     highlighted: Boolean,
     enabled: Boolean,
@@ -465,21 +495,22 @@ private fun ChoiceRow(
                 Icon(painterResource(iconOf(choice)), contentDescription = null)
                 Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
                     Text(stringResource(titleOf(choice)), style = MaterialTheme.typography.titleMedium)
-                    if (value !in choice.options) {
+                    if (value !in options) {
                         Text(valueText(resources, choice, value), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
             // A value set elsewhere matches no option, so nothing is shown as chosen.
             ConnectedChoice<String?>(
-                options = choice.options,
+                options = options,
                 selected = value,
                 onSelect = { if (it != null) onSelect(it) },
                 label = { valueText(resources, choice, it, short = true) },
                 enabled = enabled,
                 modifier = Modifier.padding(start = 40.dp, top = 8.dp),
-                unchosenColor = if (highlighted) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.secondaryContainer,
-                unchosenContentColor = if (highlighted) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSecondaryContainer,
+                // The tonal fill of the settings pages hardly shows on a popup's rows.
+                unchosenColor = MaterialTheme.colorScheme.surface,
+                unchosenContentColor = MaterialTheme.colorScheme.onSurface,
             )
         }
     }
@@ -489,6 +520,7 @@ private fun ChoiceRow(
 private fun LevelRow(
     level: Level,
     position: Float,
+    steps: Int?,
     enabled: Boolean,
     shape: Shape,
     actions: PanelActions,
@@ -501,13 +533,7 @@ private fun LevelRow(
             Icon(painterResource(iconOf(level)), contentDescription = null)
             Column(Modifier.weight(1f).padding(start = 16.dp)) {
                 Text(stringResource(titleOf(level)), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
-                Slider(
-                    value = position,
-                    onValueChange = { actions.onLevel(level, it) },
-                    onValueChangeFinished = actions.onLevelFinished,
-                    enabled = enabled,
-                    modifier = Modifier.named(stringResource(titleOf(level)), position),
-                )
+                LevelSlider(level, position, enabled, actions, steps = steps)
             }
         }
     }
@@ -613,6 +639,7 @@ private fun SetupCard(
     button: String,
     onClick: () -> Unit,
     command: String? = null,
+    onOpenInstructions: (() -> Unit)? = null,
 ) {
     Surface(
         shape = AppShapes.Group,
@@ -631,7 +658,10 @@ private fun SetupCard(
                     modifier = Modifier.padding(top = 8.dp, end = 8.dp),
                 )
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                if (onOpenInstructions != null) {
+                    TextButton(onClick = onOpenInstructions, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.main_section_instructions)) }
+                }
                 TextButton(onClick = onClick, shapes = ButtonDefaults.shapes()) { Text(button) }
             }
         }

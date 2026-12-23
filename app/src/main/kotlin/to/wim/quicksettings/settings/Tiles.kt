@@ -145,6 +145,6 @@ data class Permissions(
             Access.Secure -> secure
         }
 
-    /** True when something the tiles need is missing (shown as a banner). */
-    val anyMissing: Boolean get() = !system || !secure || !notifications
+    /** True when a permission the tiles need is missing (shown as a banner). They work without notifications. */
+    val tilesNeedOne: Boolean get() = !system || !secure
 }

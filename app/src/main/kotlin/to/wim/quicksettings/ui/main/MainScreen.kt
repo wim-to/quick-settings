@@ -119,7 +119,12 @@ data class MainUiState(
     val adbCommand: String,
     /** The popups whose defaults are the current values already: "Use current" has nothing to store. */
     val currentIsDefault: Set<Group> = emptySet(),
-)
+    /** The options of each choice this device can do; all of them for a choice that isn't here. */
+    val offered: Map<Choice, List<String>> = emptyMap(),
+) {
+    /** Whether this device leaves [row] something to choose. */
+    fun has(row: SettingRow): Boolean = (offered[row.setting]?.size ?: 2) > 1
+}
 
 class MainActions(
     val onAddTile: (TileId) -> Unit = {},
@@ -157,8 +162,9 @@ fun MainScreen(
     var setUpKey by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(setUpRequest) {
         if (setUpRequest != null) {
-            page = Page.Home
-            setUpKey = setUpRequest.key
+            val permissions = setUpRequest == SetUp.Permissions
+            page = if (permissions) Page.Permissions else Page.Home
+            setUpKey = if (permissions) null else setUpRequest.key
             onSetUpRequestHandled()
         }
     }
@@ -196,6 +202,7 @@ fun MainScreen(
             when (setUp) {
                 is SetUp.Popup -> PopupSheet(setUp.group, state, actions, onSetUp = { setUpKey = it.key }, onDone = { setUpKey = null })
                 is SetUp.Setting -> SettingSheet(setUp.setting, state, actions, onDone = { setUpKey = null })
+                SetUp.Permissions -> Unit // A page, never a sheet.
             }
         }
     }
@@ -270,7 +277,7 @@ private fun HomePage(
     onSetUp: (SetUp) -> Unit,
     onOpenPermissions: () -> Unit,
 ) {
-    if (state.permissions.anyMissing) PermissionBanner(onOpenPermissions)
+    if (state.permissions.tilesNeedOne) PermissionBanner(onOpenPermissions)
     val cards = state.tiles.associateBy { it.tile }
     TileId.sections().forEach { section ->
         Column(
@@ -288,7 +295,7 @@ private fun HomePage(
                 val group = (popup.tile.kind as TileKind.Popup).group
                 WideTile(
                     card = popup,
-                    contents = state.defaults.rowsOf(group).map { stringResource(titleOf(it.setting)) },
+                    contents = state.defaults.rowsOf(group, state::has).map { stringResource(titleOf(it.setting)) },
                     canAdd = state.canAddTilesHere,
                     onOpen = { actions.onOpenPopup(group) },
                     onSetUp = { onSetUp(SetUp.Popup(group)) },
@@ -423,7 +430,7 @@ private fun TileButtons(
             IconButton(onClick = onAdd) {
                 Icon(
                     painterResource(if (card.added) R.drawable.ic_check else R.drawable.ic_add),
-                    contentDescription = stringResource(if (card.added) R.string.main_tile_added else R.string.main_add_named, label),
+                    contentDescription = if (card.added) "$label: ${stringResource(R.string.main_tile_added)}" else stringResource(R.string.main_add_named, label),
                 )
             }
         card.added ->
@@ -446,10 +453,10 @@ private fun PopupSheet(
     onSetUp: (SetUp) -> Unit,
     onDone: () -> Unit,
 ) {
-    val shown = state.defaults.rowsOf(group)
+    val shown = state.defaults.rowsOf(group, state::has)
     SheetColumn(stringResource(titleOf(group))) {
         SettingsSection(title = stringResource(R.string.preset_rows)) {
-            group.rows.forEach { row ->
+            group.rows.filter(state::has).forEach { row ->
                 val checked = row in shown
                 val canChange = !checked || shown.size > 1
                 val tracked = row.setting as? Tracked
@@ -521,10 +528,15 @@ private fun SettingSheet(
                     )
                 }
                 is Toggle -> DefaultButtons(listOf(Toggle.OFF, Toggle.ON), default, { valueText(resources, setting, it) }) { actions.onSetDefault(setting, it) }
-                is Choice ->
-                    DefaultButtons(setting.options, default, { valueText(resources, setting, it, short = true) }) {
-                        actions.onSetDefault(setting, it)
+                is Choice -> {
+                    val options = state.offered[setting] ?: setting.options
+                    // A single option (Sound, without a vibration motor) leaves nothing to choose.
+                    if (options.size > 1) {
+                        DefaultButtons(options, default, { valueText(resources, setting, it, short = true) }) {
+                            actions.onSetDefault(setting, it)
+                        }
                     }
+                }
             }
             SwitchSetting(
                 title = stringResource(R.string.panel_notify),
@@ -793,7 +805,7 @@ private fun PermissionRow(
 
 /** With large text a button beside a text leaves it a few letters per line; then it goes below. */
 @Composable
-private fun largeText(): Boolean = LocalDensity.current.fontScale > 1.3f
+private fun largeText(): Boolean = LocalDensity.current.fontScale >= 1.3f
 
 @Preview
 @Composable

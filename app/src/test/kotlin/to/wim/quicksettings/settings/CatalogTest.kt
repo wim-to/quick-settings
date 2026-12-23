@@ -312,4 +312,38 @@ class CatalogTest {
         Catalog.noteExtraDimBoot(d)
         assertFalse(Catalog.ExtraDim.read(d))
     }
+
+    @Test
+    fun `vibrate is only offered on a device that can vibrate`() {
+        val audio = FakeAudio()
+        val (d, _) = device(audio = audio)
+        assertEquals(listOf(Catalog.RINGER_SOUND, Catalog.RINGER_VIBRATE), Catalog.Ringer.offered(d))
+        audio.canVibrate = false
+        assertEquals(listOf(Catalog.RINGER_SOUND), Catalog.Ringer.offered(d))
+        // Android would make the device silent instead, with Do Not Disturb.
+        Catalog.Ringer.write(d, Catalog.RINGER_VIBRATE)
+        assertEquals(RingerMode.Normal, audio.ringerMode)
+    }
+
+    @Test
+    fun `volumes move in Android's own steps`() {
+        val (d, _) = device()
+        assertEquals(7, Catalog.RingVolume.steps(d))
+        assertEquals(25, Catalog.MediaVolume.steps(d))
+        assertEquals(null, Catalog.Brightness.steps(d))
+    }
+
+    @Test
+    fun `touch vibration is off while Android 13's vibration switch is off`() {
+        val (d, _) = device("system/vibrate_on" to "0", "system/haptic_feedback_enabled" to "1", sdk = 33)
+        assertEquals(false, Catalog.TouchVibration.read(d))
+        val (older, _) = device("system/vibrate_on" to "0", "system/haptic_feedback_enabled" to "1", sdk = 32)
+        assertEquals(true, Catalog.TouchVibration.read(older))
+    }
+
+    @Test
+    fun `animations changed one by one in Android don't read as normal`() {
+        val (d, _) = device("global/window_animation_scale" to "1", "global/animator_duration_scale" to "0")
+        assertEquals(Catalog.ANIMATIONS_OFF, Catalog.Animations.read(d))
+    }
 }

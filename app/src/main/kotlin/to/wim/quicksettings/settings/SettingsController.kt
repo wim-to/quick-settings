@@ -20,9 +20,19 @@ class SettingsController(
 
     fun encoded(setting: Tracked): String? = setting.encoded(device)
 
-    fun defaultOf(setting: Tracked): String = defaults().of(setting)
+    /** The default of [setting]; the app's when this device can't do the user's (it came from another one). */
+    fun defaultOf(setting: Tracked): String {
+        val chosen = defaults().of(setting)
+        return if (setting is Choice && chosen !in offered(setting)) setting.appDefault else chosen
+    }
 
-    fun isChanged(setting: Tracked): Boolean = !setting.matches(setting.encoded(device), defaults().of(setting))
+    /** The options of [choice] this device can do. */
+    fun offered(choice: Choice): List<String> = choice.offered(device)
+
+    /** In how many steps Android divides [level], or null when it moves smoothly. */
+    fun steps(level: Level): Int? = level.steps(device)
+
+    fun isChanged(setting: Tracked): Boolean = !setting.matches(setting.encoded(device), defaultOf(setting))
 
     /** The settings [group]'s popup shows that differ from their default, in popup order. */
     fun changes(group: Group): List<Tracked> = defaults().trackedOf(group).filter(::isChanged)
@@ -52,14 +62,20 @@ class SettingsController(
         val before = if (setting == PrivateDnsSetting) dnsHostname()?.let(Hostnames::clean) else null
         setting.writeEncoded(device, value)
         if (before == null) return
-        if (before == dnsHostname()?.let(Hostnames::clean)) return
+        if (before == dnsHostname()?.let(Hostnames::clean)) {
+            // Removed earlier, and now chosen again.
+            if (PrivateDnsSetting.hostnameOf(value) == before) device.memory.remember(MEMORY_REMOVED_HOSTNAME, null)
+            return
+        }
         // One the user removed from the list may go.
         if (Hostnames.isValid(before) && before != device.memory.recall(MEMORY_REMOVED_HOSTNAME)) keepHostname(before)
         device.memory.remember(MEMORY_REMOVED_HOSTNAME, null)
     }
 
     /** The user removed [name] from the list. Android may still have it, so it isn't saved again later. */
-    fun hostnameRemoved(name: String) = device.memory.remember(MEMORY_REMOVED_HOSTNAME, name)
+    fun hostnameRemoved(name: String) {
+        if (name == dnsHostname()?.let(Hostnames::clean)) device.memory.remember(MEMORY_REMOVED_HOSTNAME, name)
+    }
 
     /**
      * Whether a notification's Reset for [changes] needs a window: Android 17 ignores a ringer
@@ -73,7 +89,7 @@ class SettingsController(
             (Catalog.TouchVibration in changes && !read(Catalog.TouchVibration))
 
     /** Puts one setting back to its default. */
-    fun reset(setting: Tracked) = write(setting, defaults().of(setting))
+    fun reset(setting: Tracked) = write(setting, defaultOf(setting))
 
     /** Puts everything changed in [group]'s popup back to its default. */
     fun reset(group: Group) = changes(group).forEach(::reset)
@@ -84,7 +100,7 @@ class SettingsController(
     /**
      * What a tap on a one-tap tile does. False when nothing changed: Private DNS without any
      * hostname, a setting Android refused to change (the ringer on Silent, touch vibration that
-     * Android's Settings switched off), or a tile that doesn't change a setting.
+     * Android's Settings switched off, Vibrate without a vibration motor), or a tile that doesn't change a setting.
      */
     fun tap(tile: TileId): Boolean =
         when (val kind = tile.kind) {
@@ -92,7 +108,9 @@ class SettingsController(
                 toggle(kind.toggle) == read(kind.toggle)
             }
             is TileKind.Cycle -> {
-                cycle(kind.choice) == read(kind.choice)
+                val before = read(kind.choice)
+                cycle(kind.choice)
+                read(kind.choice) != before
             }
             TileKind.Timeout -> {
                 toggleTimeout()
@@ -111,8 +129,8 @@ class SettingsController(
 
     /** Moves [choice] to its next option (after the last, back to the first) and returns it. */
     fun cycle(choice: Choice): String {
-        val index = choice.options.indexOf(choice.read(device))
-        val next = choice.options[(index + 1) % choice.options.size]
+        val options = offered(choice)
+        val next = options[(options.indexOf(choice.read(device)) + 1) % options.size]
         choice.write(device, next)
         return next
     }

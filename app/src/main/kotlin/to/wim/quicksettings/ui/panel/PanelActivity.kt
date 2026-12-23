@@ -28,10 +28,13 @@ import kotlinx.coroutines.launch
 import to.wim.quicksettings.action.changeInAndroid
 import to.wim.quicksettings.quickSettingsApp
 import to.wim.quicksettings.settings.Catalog
+import to.wim.quicksettings.settings.Choice
 import to.wim.quicksettings.settings.Group
 import to.wim.quicksettings.settings.Hostnames
 import to.wim.quicksettings.settings.Level
 import to.wim.quicksettings.settings.PrivateDnsSetting
+import to.wim.quicksettings.settings.Row as SettingRow
+import to.wim.quicksettings.settings.SettingsController
 import to.wim.quicksettings.settings.Tracked
 import to.wim.quicksettings.system.AndroidRawSettings
 import to.wim.quicksettings.tile.TilePreferencesActivity
@@ -135,6 +138,10 @@ class PanelActivity : ComponentActivity() {
             },
             onAllowSystemSettings = ::openWriteSettings,
             onCopyCommand = ::copyAdbCommand,
+            onOpenInstructions = {
+                startActivity(MainActivity.permissionsIntent(this))
+                finish()
+            },
             onOpenSettings = { runCatching { startActivity(Intent(TilePreferencesActivity.settingsAction(group))) } },
             onDone = ::finish,
         )
@@ -147,7 +154,7 @@ class PanelActivity : ComponentActivity() {
             PanelUiState(
                 group = group,
                 rows =
-                    defaults.rowsOf(group).map { row ->
+                    defaults.rowsOf(group) { it.hasChoice(c) }.map { row ->
                         val tracked = row.setting as? Tracked
                         RowState(
                             row = row,
@@ -155,6 +162,8 @@ class PanelActivity : ComponentActivity() {
                             changed = tracked?.let { c.isChanged(it) } ?: false,
                             position = (row.setting as? Level)?.let { c.read(it) },
                             levelPosition = row.level?.let { c.read(it) },
+                            steps = (row.setting as? Level)?.let { c.steps(it) },
+                            options = (row.setting as? Choice)?.let { c.offered(it) }.orEmpty(),
                         )
                     },
                 hasChanges = c.changes(group).any { permissions.allows(it.access) },
@@ -163,6 +172,13 @@ class PanelActivity : ComponentActivity() {
                 permissions = permissions,
                 adbCommand = adbCommand(),
             )
+    }
+
+    /** Without a vibration motor there is only Sound: nothing to choose, unless the device is silent. */
+    private fun SettingRow.hasChoice(c: SettingsController): Boolean {
+        val choice = setting as? Choice ?: return true
+        val offered = c.offered(choice)
+        return offered.size > 1 || c.read(choice) !in offered
     }
 
     private fun addHostname(input: String): Boolean {

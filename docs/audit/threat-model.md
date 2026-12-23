@@ -7,7 +7,7 @@
 | Boundary | What crosses it | Result |
 | --- | --- | --- |
 | Lock screen | tile taps, notification actions | Sound for debugging and Private DNS (unlock first). Stay awake and screen timeout can be changed while locked: proposal Q-13 |
-| Exported activities | intents from other apps | Sound: they open the app's own screens, take no values from the intent |
+| Exported activities | intents from other apps | Sound: they open the app's own screens, and match the values in an intent against fixed lists |
 | Android's settings tables | values written by anyone with the right | Sound for reading (unknown values are shown, not guessed); Q-11 was a wrong assumption about what can be read |
 | Restored backup | the settings file | Values are validated; a value of the wrong type is not handled (Low, open) |
 | The app's own write permission | every write | Sound: only catalogue keys, fixed tables, values from fixed lists; hostnames validated on entry |

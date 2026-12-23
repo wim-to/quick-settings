@@ -83,14 +83,20 @@ class Choice(
     override val appDefault: String,
     private val reader: (Device) -> String?,
     private val writer: (Device, String) -> Unit,
+    private val offers: (Device, String) -> Boolean = { _, _ -> true },
 ) : Tracked(id, access, keys) {
     /** The current value: one of [options], or something else set elsewhere (null if unreadable). */
     fun read(device: Device): String? = reader(device)
 
+    /** The [options] this device can do. */
+    fun offered(device: Device): List<String> = options.filter { offers(device, it) }
+
     fun write(
         device: Device,
         value: String,
-    ) = writer(device, value)
+    ) {
+        if (offers(device, value)) writer(device, value)
+    }
 
     override fun encoded(device: Device): String? = read(device)
 
@@ -109,7 +115,11 @@ class Level(
     keys: List<Pair<Table, String>>,
     private val reader: (Device) -> Float,
     private val writer: (Device, Float) -> Unit,
+    private val stepper: (Device) -> Int? = { null },
 ) : Setting(id, access, keys) {
+    /** In how many steps Android divides it, or null when it moves smoothly. */
+    fun steps(device: Device): Int? = stepper(device)
+
     fun read(device: Device): Float = reader(device).coerceIn(0f, 1f)
 
     fun write(

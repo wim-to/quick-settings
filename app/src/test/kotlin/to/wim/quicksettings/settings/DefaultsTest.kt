@@ -87,6 +87,13 @@ class DefaultsTest {
     }
 
     @Test
+    fun `a popup is never empty when the only row left is one the device can't do`() {
+        val sound = Group.Sound.rows
+        val onlyRinger = sound.drop(1).fold(Defaults()) { d, row -> d.withRow(row, shown = false) }
+        assertEquals(sound.drop(1), onlyRinger.rowsOf(Group.Sound) { it != sound.first() })
+    }
+
+    @Test
     fun `new choices are read back`() {
         val d =
             Defaults.Keys.read(

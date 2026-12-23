@@ -73,8 +73,8 @@ for it here, with this app's own colours and icon (2026-12-04).
   use 8dp side padding and the chosen one shows only its fill, without the check, so a word
   never breaks in the middle ("Port-rait" before 2026-12-05). A single word that still doesn't fit
   shrinks ("Landscape", since 2026-12-22).
-- On a highlighted row (`primaryContainer`) the unchosen buttons and the rest of a slider's track are
-  in `surface`: their usual `secondaryContainer` is nearly the row's own color.
+- In a popup the unchosen buttons and the rest of a slider's track are always in `surface`: their usual
+  `secondaryContainer` is nearly the color of the row, highlighted or not.
 - With large text the buttons under a popup or sheet wrap, so Done stays in reach, and a button beside
   a text (the permission banner and rows) goes below it.
 - Switches show a check in the thumb while on.

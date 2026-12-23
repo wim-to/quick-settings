@@ -243,4 +243,49 @@ class SettingsControllerTest {
         audio.ringerMode = RingerMode.Silent
         assertTrue(c.resetNeedsWindow(listOf(Catalog.Ringer), 36))
     }
+
+    @Test
+    fun `the ringer tile changes nothing without a vibration motor`() {
+        val audio = FakeAudio().apply { canVibrate = false }
+        val c = SettingsController(device(audio = audio).first) { defaults }
+        assertFalse(c.tap(TileId.Ringer))
+        assertEquals(RingerMode.Normal, audio.ringerMode)
+        audio.ringerMode = RingerMode.Silent
+        assertTrue(c.tap(TileId.Ringer))
+        assertEquals(RingerMode.Normal, audio.ringerMode)
+    }
+
+    @Test
+    fun `a Vibrate default from another device doesn't count without a vibration motor`() {
+        defaults = defaults.with(Catalog.Ringer, Catalog.RINGER_VIBRATE)
+        val audio = FakeAudio().apply { canVibrate = false }
+        val c = SettingsController(device(audio = audio).first) { defaults }
+        assertEquals(Catalog.RINGER_SOUND, c.defaultOf(Catalog.Ringer))
+        assertFalse(c.isChanged(Catalog.Ringer))
+        audio.ringerMode = RingerMode.Silent
+        c.reset(Catalog.Ringer)
+        assertEquals(RingerMode.Normal, audio.ringerMode)
+    }
+
+    @Test
+    fun `removing another hostname doesn't bring the removed one back`() {
+        val kept = mutableListOf<String>()
+        val (d, _) = device("global/private_dns_mode" to "hostname", "global/private_dns_specifier" to "a.com")
+        val c = SettingsController(d, kept::add) { defaults }
+        c.hostnameRemoved("a.com")
+        c.hostnameRemoved("b.com")
+        c.write(PrivateDnsSetting, "hostname:c.com")
+        assertEquals(emptyList<String>(), kept)
+    }
+
+    @Test
+    fun `a removed hostname chosen again is kept`() {
+        val kept = mutableListOf<String>()
+        val (d, _) = device("global/private_dns_mode" to "opportunistic", "global/private_dns_specifier" to "a.com")
+        val c = SettingsController(d, kept::add) { defaults }
+        c.hostnameRemoved("a.com")
+        c.write(PrivateDnsSetting, "hostname:a.com")
+        c.write(PrivateDnsSetting, "hostname:c.com")
+        assertEquals(listOf("a.com"), kept)
+    }
 }
