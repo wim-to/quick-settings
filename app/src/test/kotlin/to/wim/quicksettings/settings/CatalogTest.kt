@@ -30,7 +30,8 @@ class CatalogTest {
     fun `timeout reads any value Android has`() {
         val (d, _) = device("system/screen_off_timeout" to "120000")
         assertEquals("120000", Catalog.Timeout.read(d))
-        assertFalse(Catalog.Timeout.isValid("120000"))
+        assertTrue(Catalog.Timeout.isValid("120000"))
+        assertFalse(Catalog.Timeout.isValid("0"))
     }
 
     @Test
@@ -62,6 +63,18 @@ class CatalogTest {
         val (d, raw) = device("system/accelerometer_rotation" to "1")
         Catalog.Rotation.write(d, Catalog.ROTATION_LANDSCAPE)
         assertEquals(listOf("system/user_rotation=1", "system/accelerometer_rotation=0"), raw.writes)
+    }
+
+    @Test
+    fun `on a tablet that is landscape by nature the directions swap`() {
+        fun read(turns: String) = Catalog.Rotation.read(device("system/user_rotation" to turns, landscapeByNature = true).first)
+        assertEquals(listOf(Catalog.ROTATION_LANDSCAPE, Catalog.ROTATION_PORTRAIT, "landscape_reversed", Catalog.ROTATION_PORTRAIT), listOf("0", "1", "2", "3").map(::read))
+        listOf(Catalog.ROTATION_LANDSCAPE to "0", Catalog.ROTATION_PORTRAIT to "3").forEach { (direction, turns) ->
+            val (d, raw) = device("system/accelerometer_rotation" to "1", landscapeByNature = true)
+            Catalog.Rotation.write(d, direction)
+            assertEquals(turns, raw.values["system/user_rotation"])
+            assertEquals(direction, Catalog.Rotation.read(d))
+        }
     }
 
     @Test

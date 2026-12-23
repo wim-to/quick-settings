@@ -77,6 +77,8 @@ class Device(
     val memory: Memory,
     /** Android's API level, for the settings whose meaning changed between versions. */
     val sdk: Int = 36,
+    /** Whether the screen is wider than tall in its natural direction, as on many tablets. */
+    val landscapeByNature: () -> Boolean = { false },
 ) {
     fun string(
         table: Table,

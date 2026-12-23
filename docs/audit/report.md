@@ -1,3 +1,18 @@
+# Sixth full audit of Quick Settings, 2026-12-23
+
+The second round in a row without anything Critical or High, so the rounds stop here.
+
+| Severity | Found | Fixed | Open |
+| --- | --- | --- | --- |
+| Critical | 0 | 0 | 0 |
+| High | 0 | 0 | 0 |
+| Medium | 4 | 4 | 0 |
+| Low | 9 | 2 | 7 |
+
+The list is in `findings.md` (Q-16, Q-36, Q-38 and Q-49 to Q-58).
+
+Residual risk: nothing ran on a phone, tablet or emulator.
+
 # Fifth full audit of Quick Settings, 2026-12-23
 
 The first of the rounds that go on until two in a row find nothing Critical or High.

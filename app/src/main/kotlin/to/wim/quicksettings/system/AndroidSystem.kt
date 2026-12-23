@@ -4,11 +4,15 @@ import android.Manifest
 import android.content.ContentResolver
 import android.content.Context
 import android.content.pm.PackageManager
+import android.hardware.display.DisplayManager
 import android.media.AudioManager
 import android.net.Uri
 import android.os.VibratorManager
 import android.provider.Settings
 import android.util.Log
+import android.view.Display
+import android.view.Surface
+import android.view.WindowManager
 import to.wim.quicksettings.notify.Notifications
 import to.wim.quicksettings.settings.Audio
 import to.wim.quicksettings.settings.Permissions
@@ -19,6 +23,19 @@ import to.wim.quicksettings.settings.Table
 import kotlin.math.roundToInt
 
 private const val TAG = "QuickSettings"
+
+/**
+ * Whether the screen is wider than tall when it isn't turned: what Android's user_rotation counts from.
+ * Never on a foldable: its screens can differ while Android keeps one direction for both, so what
+ * is normal would change with every unfolding.
+ */
+fun landscapeByNature(context: Context): Boolean =
+    !context.packageManager.hasSystemFeature(PackageManager.FEATURE_SENSOR_HINGE_ANGLE) && runCatching {
+        val bounds = context.getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds
+        val rotation = context.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY).rotation
+        val turned = rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270
+        (bounds.width() > bounds.height()) != turned
+    }.getOrDefault(false)
 
 /**
  * [RawSettings] backed by Settings.System, Settings.Secure and Settings.Global. System needs

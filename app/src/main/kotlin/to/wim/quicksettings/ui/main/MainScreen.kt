@@ -597,6 +597,8 @@ private fun DefaultButtons(
 ) {
     SettingsBlock {
         Text(stringResource(R.string.preset_default), style = MaterialTheme.typography.titleMedium)
+        // How the phone was, when the buttons don't offer that (a timeout of 2 minutes).
+        if (selected !in options) Text(text(selected), style = MaterialTheme.typography.bodyMedium)
         ChoiceButtons(options = options.map(text), selected = options.indexOf(selected), onSelect = { onSelect(options[it]) })
     }
 }

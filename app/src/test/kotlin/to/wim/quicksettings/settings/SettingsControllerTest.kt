@@ -130,14 +130,14 @@ class SettingsControllerTest {
     fun `current values become defaults, app defaults are not stored`() {
         val (c, _) = controller("secure/doze_always_on" to "1", "system/screen_off_timeout" to "120000")
         val saved = c.currentAsDefaults(Group.Screen)
-        assertEquals(mapOf("always_on" to "on"), saved.values)
+        assertEquals(mapOf("always_on" to "on", "timeout" to "120000"), saved.values)
     }
 
     @Test
-    fun `the first start takes every default from the phone`() {
+    fun `the first start takes the defaults from the phone`() {
         val (c, _) =
             controller(
-                "global/adb_enabled" to "1",
+                "system/screen_off_timeout" to "120000",
                 "system/accelerometer_rotation" to "1",
                 "secure/doze_always_on" to "1",
                 "system/screen_brightness_mode" to "0",
@@ -145,7 +145,7 @@ class SettingsControllerTest {
             )
         val seeded = c.seedDefaults()
         assertTrue(seeded.seeded)
-        assertEquals("on", seeded.values["usb_debugging"])
+        assertEquals("120000", seeded.values["timeout"])
         assertEquals("on", seeded.values["always_on"])
         assertEquals("manual", seeded.values["brightness"])
         assertEquals(PrivateDnsSetting.AUTOMATIC, seeded.values["private_dns"])
@@ -154,9 +154,30 @@ class SettingsControllerTest {
     }
 
     @Test
-    fun `a value the app doesn't offer keeps the app's default`() {
-        val (c, _) = controller("system/screen_off_timeout" to "120000")
-        assertFalse("timeout" in c.seedDefaults().values)
+    fun `debugging and Night Light that happen to be on don't become normal, so Reset never switches them on`() {
+        val (c, raw) = controller("global/adb_enabled" to "1", "global/adb_wifi_enabled" to "1", "secure/night_display_activated" to "1")
+        defaults = c.seedDefaults()
+        assertEquals(listOf(Catalog.UsbDebugging, Catalog.WirelessDebugging), c.changes(Group.Developer))
+        listOf("global/adb_enabled", "global/adb_wifi_enabled", "secure/night_display_activated").forEach { raw.values[it] = "0" }
+        Group.entries.forEach(c::reset)
+        listOf("global/adb_enabled", "global/adb_wifi_enabled", "secure/night_display_activated").forEach { assertEquals(it, "0", raw.values[it]) }
+    }
+
+    @Test
+    fun `a timeout the app doesn't offer can be normal and comes back`() {
+        val (c, raw) = controller("system/screen_off_timeout" to "120000")
+        defaults = c.seedDefaults()
+        assertFalse(c.isChanged(Catalog.Timeout))
+        assertTrue(c.toggleTimeout())
+        assertEquals("1800000", raw.values["system/screen_off_timeout"])
+        c.reset(Group.Screen)
+        assertEquals("120000", raw.values["system/screen_off_timeout"])
+    }
+
+    @Test
+    fun `another animation speed keeps the app's default`() {
+        val (c, _) = controller("global/window_animation_scale" to "3")
+        assertFalse("animations" in c.seedDefaults().values)
     }
 
     @Test

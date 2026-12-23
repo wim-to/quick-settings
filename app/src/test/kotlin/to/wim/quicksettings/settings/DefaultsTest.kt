@@ -17,7 +17,7 @@ class DefaultsTest {
 
     @Test
     fun `an outdated stored default falls back to the app's`() {
-        val d = Defaults(values = mapOf("timeout" to "120000"))
+        val d = Defaults(values = mapOf("timeout" to "never", "animations" to "3"))
         assertEquals(Catalog.TIMEOUT_1_MIN, d.of(Catalog.Timeout))
     }
 

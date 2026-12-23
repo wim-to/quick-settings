@@ -562,7 +562,7 @@ private fun RadioRow(
         ) {
             RadioButton(selected = selected, onClick = null, enabled = enabled, modifier = Modifier.padding(12.dp))
             if (icon != null) Icon(painterResource(icon), contentDescription = null, modifier = Modifier.padding(end = 12.dp))
-            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(end = if (onRemove == null) 12.dp else 0.dp))
+            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(top = 8.dp, bottom = 8.dp, end = if (onRemove == null) 12.dp else 0.dp))
             if (onRemove != null) {
                 IconTooltip(stringResource(R.string.dns_remove_hostname, title)) {
                     IconButton(onClick = onRemove, enabled = enabled, shapes = IconButtonDefaults.shapes()) {
@@ -593,7 +593,7 @@ private fun ActionRow(
                     .padding(horizontal = 16.dp),
         ) {
             Icon(painterResource(icon), contentDescription = null, modifier = Modifier.padding(start = 2.dp, end = 18.dp))
-            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 8.dp))
         }
     }
 }
