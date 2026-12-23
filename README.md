@@ -117,7 +117,7 @@ the icon with a green leaf"*). Steps 5–7 involve secrets and must be done by y
 
 ### Signing key
 
-Releases are signed with your own key, stored as four **repository secrets**. You need a
+Releases are signed with your own key, stored as four **secrets**. You need a
 computer with Java once (any JDK, or Android Studio, which includes one).
 
 **Create the keystore.** Pick a strong password and use it for both prompts (with a PKCS12
@@ -144,8 +144,14 @@ It asks for your name etc. Any values are fine; they are visible in the APK's ce
 | macOS | `base64 -i upload.jks \| pbcopy` |
 | Linux | `base64 -w 0 upload.jks \| xclip -selection clipboard` (or `base64 -w 0 upload.jks > upload.b64` and copy the file's content) |
 
-**Add the secrets.** In the repository: **Settings → Secrets and variables → Actions →
-New repository secret**, four times:
+**Add the secrets.** The key file goes in an *environment* that only `main` can use, so no other
+branch can be signed with it. The other three are useless without the key file.
+
+1. **Settings → Environments → New environment**, name `release`. Set **Deployment branches and
+   tags** to selected branches, with `main` as the only one.
+2. In that environment: **Add environment secret** `ANDROID_KEYSTORE_BASE64`. Don't also add it as a
+   repository secret: every branch can read those.
+3. **Settings → Secrets and variables → Actions → New repository secret** for the other three.
 
 | Secret | Value |
 |---|---|
@@ -154,7 +160,7 @@ New repository secret**, four times:
 | `ANDROID_KEY_ALIAS` | `upload` (the `-alias` you used) |
 | `ANDROID_KEY_PASSWORD` | the key password (same as the keystore password for PKCS12) |
 
-Or with the GitHub CLI: `gh secret set ANDROID_KEYSTORE_BASE64 < upload.b64`, and
+Or with the GitHub CLI: `gh secret set ANDROID_KEYSTORE_BASE64 --env release < upload.b64`, and
 `gh secret set ANDROID_KEYSTORE_PASSWORD` (it prompts for the value), and so on.
 
 The release workflow is forgiving about copy/paste mistakes in the base64 secret (line breaks,
@@ -180,7 +186,7 @@ any other copies on your computer that aren't backups.
 3. When it finishes, the new release (with the APK) is on the **Releases** page.
 
 The first `patch`/`minor`/`major` release becomes `0.0.1` / `0.1.0` / `1.0.0`.
-Pushing a tag (`git tag v1.2.3 && git push origin v1.2.3`) also releases.
+GitHub refuses a run on any other branch, also with `none`. Pushing a tag does nothing.
 
 The workflow **refuses** to publish when you're not on `main`, when the tag already exists, when the
 version would not be higher than the last one, or when nothing changed since the last release.
@@ -230,6 +236,8 @@ Apply these once per repository (**Settings**):
    - Require status checks to pass → add **`Test, lint and build`** (the CI job; it appears in the
      list after CI has run once).
    - Block force pushes.
+
+   Add a tag ruleset for `v*` too, with **Restrict updates** and **Restrict deletions**.
 
    Don't add **Android emulator** as a required check: it only runs when started by hand, so
    every other pull request would wait for it forever.

@@ -2,6 +2,19 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-23: Only main can be signed with the real key
+
+- **The signing key moves to a GitHub environment, `release`, that only `main` can use.** As a
+  repository secret, any branch could be signed with it, by starting the release with `none` or by
+  changing the workflow on that branch. The passwords and alias stay repository secrets: without
+  the key file they are useless.
+- **No approval per release,** so a release can still be made without the owner.
+- **A pushed tag no longer starts a release.** A tag is not `main`, so the environment refuses it.
+  Every release was already started with Run workflow.
+- **Rules on GitHub:** `main` changes only through a pull request (no approval needed) and can't be
+  force-pushed or deleted; `v*` tags can't be moved or deleted.
+- `none` now also works on `main` only. To try a branch, use the debug APK of its pull request.
+
 ## 2026-12-23: Changes that Android ignored or lost (fourth full audit)
 
 - **Ringer on Android 17.** Android 17 silently ignores volume and ringer changes from an app
