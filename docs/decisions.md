@@ -2,6 +2,29 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-23: Changes that Android ignored or lost (fourth full audit)
+
+- **Ringer on Android 17.** Android 17 silently ignores volume and ringer changes from an app
+  without a visible window ([Android 17 changes](https://developer.android.com/about/versions/17/changes/bg-audio)).
+  The ringer tile, and Reset in a notification that lists the ringer, go through the invisible
+  `ActionActivity` there. The cost: the shade closes, and a locked phone asks to unlock. Below
+  Android 17 the tile still works in place. Rejected: a foreground service.
+- **No silent refusals.** Without Do Not Disturb access an app can't take the phone off Silent, and
+  touch vibration that was switched off in Android's Settings has its strength on 0, which apps
+  can't write. The app then opens the volume panel or the sound settings. Rejected: asking for Do
+  Not Disturb access. Reset is only offered where the app has the permission it needs.
+- **Private DNS hostnames.** Android keeps one hostname, so choosing another lost the old one. The
+  app now saves it to the list first, unless the user just removed it there.
+- **Extra dim.** Android switches it off at a restart, so the app compares Android's start count
+  with the one it noted. Someone who turned on "Keep on after device restarts" sees "off" until the
+  next tap. The slider follows Android's own range (strength 25 to 90 before Android 16, a
+  percentage from 16 on). This also corrects the entry below: Android's display service is closed to
+  apps by its hidden-API block. Phones with "Even dimmer" replace extra dim and may ignore it.
+- **Tap to wake.** When Android's two keys differ, the one that is no longer as the app wrote it
+  was changed in Android's Settings, so that one counts.
+- **Grayscale** also puts back a color correction mode that was chosen but switched off.
+- The Private DNS hostname isn't shown on tiles on the lock screen.
+
 ## 2026-12-23: Extra dim shows what the app wrote last (third full audit)
 
 - Android hides the two extra dim settings from apps: they are not marked readable, so since

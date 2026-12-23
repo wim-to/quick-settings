@@ -1,5 +1,7 @@
 package to.wim.quicksettings.tile
 
+import android.content.Intent
+import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import to.wim.quicksettings.R
@@ -11,6 +13,7 @@ import to.wim.quicksettings.settings.PrivateDnsSetting
 import to.wim.quicksettings.settings.TileId
 import to.wim.quicksettings.settings.TileKind
 import to.wim.quicksettings.settings.Toggle
+import to.wim.quicksettings.settings.Tracked
 import to.wim.quicksettings.system.AndroidRawSettings
 import to.wim.quicksettings.ui.labelOf
 import to.wim.quicksettings.ui.main.MainActivity
@@ -60,6 +63,10 @@ abstract class AppTileService(
             openAndCollapse(MainActivity.intent(this))
             return
         }
+        if (tile.needsWindow(Build.VERSION.SDK_INT)) {
+            openAndCollapse(ActionActivity.intent(this, kind))
+            return
+        }
         when (kind) {
             is TileKind.Popup -> {
                 openAndCollapse(PanelActivity.intent(this, kind.group))
@@ -67,9 +74,11 @@ abstract class AppTileService(
             }
             is TileKind.Switch, is TileKind.Cycle, TileKind.Timeout, TileKind.Dns ->
                 if (!app.controller.tap(tile)) {
-                    // Private DNS without any hostname: the Network popup is where one is added.
-                    openAndCollapse(PanelActivity.intent(this, Group.Network))
-                    return
+                    val elsewhere = whereToChange()
+                    if (elsewhere != null) {
+                        openAndCollapse(elsewhere)
+                        return
+                    }
                 }
             TileKind.Keyboard, TileKind.Volume -> {
                 openAndCollapse(ActionActivity.intent(this, kind))
@@ -80,9 +89,19 @@ abstract class AppTileService(
         app.sync()
     }
 
+    /** Where the setting can still be changed when a tap couldn't. */
+    private fun whereToChange(): Intent? =
+        when (tile) {
+            // No hostname yet: the Network popup is where one is added.
+            TileId.PrivateDns -> PanelActivity.intent(this, Group.Network)
+            TileId.Ringer -> ActionActivity.intent(this, TileKind.Volume)
+            TileId.TouchVibration -> Intent(TilePreferencesActivity.settingsAction(Group.Sound))
+            else -> null
+        }
+
     private fun render() {
         val qs = qsTile ?: return
-        val look = TileLook.of(this, tile)
+        val look = TileLook.of(this, tile, isLocked)
         qs.label = getString(labelOf(tile))
         qs.state = if (look.active) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         qs.subtitle = look.subtitle
@@ -101,8 +120,13 @@ data class TileLook(
         fun of(
             context: android.content.Context,
             tile: TileId,
+            /** On the lock screen the Private DNS hostname stays out of sight. */
+            locked: Boolean = false,
         ): TileLook {
             val c = context.quickSettingsApp.controller
+
+            fun value(setting: Tracked): String? =
+                c.encoded(setting).let { if (locked && PrivateDnsSetting.hostnameOf(it) != null) PrivateDnsSetting.ANY_HOSTNAME else it }
             val res = context.resources
             return when (val kind = tile.kind) {
                 is TileKind.Popup -> {
@@ -119,7 +143,7 @@ data class TileLook(
                             if (changes.isEmpty()) {
                                 null
                             } else {
-                                changes.joinToString(", ") { to.wim.quicksettings.ui.changeText(res, it, c.encoded(it)) }
+                                changes.joinToString(", ") { to.wim.quicksettings.ui.changeText(res, it, value(it)) }
                             },
                     )
                 }
@@ -131,7 +155,7 @@ data class TileLook(
                     TileLook(c.isChanged(kind.choice), valueText(res, kind.choice, c.read(kind.choice), short = true))
                 TileKind.Timeout ->
                     TileLook(c.isChanged(Catalog.Timeout), valueText(res, Catalog.Timeout, c.read(Catalog.Timeout)))
-                TileKind.Dns -> TileLook(c.dnsOnHostname(), valueText(res, PrivateDnsSetting, c.encoded(PrivateDnsSetting)))
+                TileKind.Dns -> TileLook(c.dnsOnHostname(), valueText(res, PrivateDnsSetting, value(PrivateDnsSetting)))
                 TileKind.Keyboard, TileKind.Volume -> TileLook(active = false, subtitle = null)
             }
         }

@@ -117,6 +117,8 @@ data class MainUiState(
     /** Private DNS: the hostname Android has, which the "any hostname" default means. */
     val dnsHostname: String?,
     val adbCommand: String,
+    /** The popups whose defaults are the current values already: "Use current" has nothing to store. */
+    val currentIsDefault: Set<Group> = emptySet(),
 )
 
 class MainActions(
@@ -485,7 +487,7 @@ private fun PopupSheet(
                 }
             }
         }
-        SheetButtons(onDone) { OutlinedButton(onClick = { actions.onUseCurrent(group) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.panel_use_current)) } }
+        SheetButtons(onDone) { OutlinedButton(onClick = { actions.onUseCurrent(group) }, shapes = ButtonDefaults.shapes(), enabled = group !in state.currentIsDefault) { Text(stringResource(R.string.panel_use_current)) } }
     }
 }
 

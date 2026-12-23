@@ -15,9 +15,12 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import to.wim.quicksettings.R
+import to.wim.quicksettings.action.ActionActivity
 import to.wim.quicksettings.quickSettingsApp
 import to.wim.quicksettings.settings.Catalog
 import to.wim.quicksettings.settings.Group
+import to.wim.quicksettings.settings.Tracked
+import to.wim.quicksettings.system.AndroidRawSettings
 import to.wim.quicksettings.ui.changeText
 import to.wim.quicksettings.ui.iconOf
 import to.wim.quicksettings.ui.panel.PanelActivity
@@ -84,6 +87,7 @@ object Notifications {
                     build(
                         context,
                         group,
+                        changes,
                         text = changes.joinToString(", ") { changeText(context.resources, it, app.controller.encoded(it)) },
                     )
                 },
@@ -113,6 +117,7 @@ object Notifications {
     private fun build(
         context: Context,
         group: Group,
+        changes: List<Tracked>,
         text: String,
     ): Notification {
         val openIntent =
@@ -122,13 +127,13 @@ object Notifications {
                 PanelActivity.intent(context, group),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
+        val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         val resetIntent =
-            PendingIntent.getBroadcast(
-                context,
-                group.ordinal,
-                ResetReceiver.intent(context, group),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            )
+            if (context.quickSettingsApp.controller.resetNeedsWindow(changes, Build.VERSION.SDK_INT)) {
+                PendingIntent.getActivity(context, group.ordinal, ActionActivity.resetIntent(context, group), flags)
+            } else {
+                PendingIntent.getBroadcast(context, group.ordinal, ResetReceiver.intent(context, group), flags)
+            }
         // On the lock screen, a group with guarded settings says only that something differs, and its
         // Reset asks to unlock first.
         val guarded = group.tracked.any { it in Catalog.guarded }
@@ -152,7 +157,8 @@ object Notifications {
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(openIntent)
-            .addAction(reset)
+            // Without the permission it needs, Reset would do nothing.
+            .apply { if (changes.any { AndroidRawSettings.permissions(context).allows(it.access) }) addAction(reset) }
             .setOngoing(true)
             .setSilent(true)
             .setOnlyAlertOnce(true)

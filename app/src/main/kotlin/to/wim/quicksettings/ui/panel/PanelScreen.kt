@@ -52,7 +52,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -80,6 +82,7 @@ import to.wim.quicksettings.ui.theme.TileDefaults
 import to.wim.quicksettings.ui.theme.tilePosition
 import to.wim.quicksettings.ui.titleOf
 import to.wim.quicksettings.ui.valueText
+import java.text.NumberFormat
 
 /** One row as shown: its setting's current value and default, and slider positions. */
 data class RowState(
@@ -93,6 +96,7 @@ data class RowState(
 data class PanelUiState(
     val group: Group,
     val rows: List<RowState>,
+    /** Something Reset can put back: it differs and the app may change it. */
     val hasChanges: Boolean,
     /** Private DNS: every hostname to offer (saved ones and the one Android has). */
     val hostnames: List<String>,
@@ -138,7 +142,7 @@ fun PanelScreen(
     actions: PanelActions,
     modifier: Modifier = Modifier,
 ) {
-    var addingHostname by rememberSaveable { mutableStateOf(false) }
+    var addingHostname by rememberSaveable(state.group) { mutableStateOf(false) }
     Surface(
         modifier =
             modifier
@@ -193,7 +197,7 @@ private fun Header(
             text = title,
             style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 48.dp),
+            modifier = Modifier.padding(horizontal = 48.dp).semantics { heading() },
         )
         IconTooltip(stringResource(R.string.main_set_up, title), modifier = Modifier.align(Alignment.CenterEnd)) {
             IconButton(onClick = actions.onSetUp, shapes = IconButtonDefaults.shapes()) {
@@ -302,8 +306,15 @@ private fun dnsRows(
 
 // ---- Row building blocks -------------------------------------------------------------------
 
-/** The name a screen reader says for a slider, which has none of its own. */
-private fun Modifier.named(name: String): Modifier = semantics { contentDescription = name }
+/** What a screen reader says for a slider, which has no name of its own and reads as "0.4". */
+private fun Modifier.named(
+    name: String,
+    position: Float,
+): Modifier =
+    semantics {
+        contentDescription = name
+        stateDescription = NumberFormat.getPercentInstance().format(position)
+    }
 
 @Composable
 private fun rowColors(highlighted: Boolean): Pair<Color, Color> =
@@ -370,7 +381,7 @@ private fun BrightnessRow(
                 onValueChange = { actions.onLevel(Catalog.Brightness, it) },
                 onValueChangeFinished = actions.onLevelFinished,
                 enabled = enabled,
-                modifier = Modifier.fillMaxWidth().padding(end = 4.dp).named(stringResource(R.string.brightness_title)),
+                modifier = Modifier.fillMaxWidth().padding(end = 4.dp).named(stringResource(R.string.brightness_title), position),
                 colors = sliderColors(rs.changed),
             )
         }
@@ -402,7 +413,7 @@ private fun ToggleRow(
                         onValueChangeFinished = actions.onLevelFinished,
                         enabled = levelEnabled,
                         colors = sliderColors(highlighted),
-                        modifier = Modifier.named(stringResource(titleOf(level))),
+                        modifier = Modifier.named(stringResource(titleOf(level)), levelPosition ?: 0f),
                     )
                 }
             }
@@ -495,7 +506,7 @@ private fun LevelRow(
                     onValueChange = { actions.onLevel(level, it) },
                     onValueChangeFinished = actions.onLevelFinished,
                     enabled = enabled,
-                    modifier = Modifier.named(stringResource(titleOf(level))),
+                    modifier = Modifier.named(stringResource(titleOf(level)), position),
                 )
             }
         }

@@ -1,3 +1,22 @@
+# Fourth full audit of Quick Settings, 2026-12-23
+
+| Severity | Found | Fixed | Open |
+| --- | --- | --- | --- |
+| Critical | 0 | 0 | 0 |
+| High | 1 | 1 | 0 |
+| Medium | 9 | 9 | 0 |
+| Low | 8 | 4 | 4 |
+
+The list is in `findings.md` (Q-22 to Q-39). Q-17 and Q-18 of the third audit were fixed as well.
+A separate reviewer checked the fixes; its remarks were fixed.
+
+Proposals: Q-16 (below) and Q-36, leaving the two debugging settings out of what the first start
+stores as normal. Then Reset never switches debugging on, but the Developer tile lights up and a
+notification shows for everyone who has it on.
+
+Residual risk: nothing ran on a phone or emulator. Q-22 rests on Android's documentation; try the
+Ringer and Volume tiles and Reset on Android 17.
+
 # Full audit of Quick Settings, 2026-12-23 (third round)
 
 Areas: bugs, every screen, Android code, architecture, security, performance. The list with

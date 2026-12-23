@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.content.pm.ShortcutManager
 import android.database.ContentObserver
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import kotlinx.coroutines.CoroutineScope
@@ -23,8 +24,12 @@ class QuickSettingsApp : Application() {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val repository: SettingsRepository by lazy { SettingsRepository(this, scope) }
     val audio: AndroidAudio by lazy { AndroidAudio(this) }
+    private val device by lazy { Device(AndroidRawSettings(this), audio, repository.memory, Build.VERSION.SDK_INT) }
     val controller: SettingsController by lazy {
-        SettingsController(Device(AndroidRawSettings(this), audio, repository.memory)) { repository.defaults.value }
+        SettingsController(
+            device,
+            keepHostname = repository::addHostname,
+        ) { repository.defaults.value }
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -42,6 +47,7 @@ class QuickSettingsApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Notifications.createChannels(this)
+        Catalog.noteExtraDimBoot(device)
         // v0.0.15 published its shortcuts from code; without this they would show twice.
         getSystemService(ShortcutManager::class.java)?.removeAllDynamicShortcuts()
         // Follows changes made anywhere (Settings, the system slider) while the process lives.

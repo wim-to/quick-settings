@@ -75,4 +75,10 @@ class TilesTest {
     fun `every setting belongs to exactly one popup`() {
         Catalog.all.forEach { s -> assertEquals(s.id, 1, Group.entries.count { g -> g.rows.any { it.setting == s || it.level == s } }) }
     }
+
+    @Test
+    fun `only the ringer tile needs a window, from Android 17 on`() {
+        assertEquals(listOf(TileId.Ringer), TileId.entries.filter { it.needsWindow(37) })
+        assertEquals(emptyList<TileId>(), TileId.entries.filter { it.needsWindow(36) })
+    }
 }

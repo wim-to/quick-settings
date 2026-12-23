@@ -34,12 +34,14 @@ class FakeRaw(
 class FakeAudio(
     var ringerMode: RingerMode = RingerMode.Normal,
 ) : Audio {
+    /** Do Not Disturb holds the phone silent: Android refuses to leave Silent. */
+    var refuseRinger = false
     val volumes = mutableMapOf<Stream, Float>()
 
     override fun ringer() = ringerMode
 
     override fun setRinger(ringer: RingerMode) {
-        ringerMode = ringer
+        if (!refuseRinger) ringerMode = ringer
     }
 
     override fun volume(stream: Stream) = volumes[stream] ?: 0.5f
@@ -68,7 +70,8 @@ class FakeMemory : Memory {
 fun device(
     vararg values: Pair<String, String>,
     audio: FakeAudio = FakeAudio(),
+    sdk: Int = 36,
 ): Pair<Device, FakeRaw> {
     val raw = FakeRaw(*values)
-    return Device(raw, audio, FakeMemory()) to raw
+    return Device(raw, audio, FakeMemory(), sdk) to raw
 }

@@ -14,12 +14,14 @@ _Last updated: 2026-12-23_
 - What it stores, only on your phone:
   - **Your defaults** (what is normal for each setting), which settings show a notification,
     which settings each popup shows, and the Private DNS hostnames you
-    saved. Android's own backup may copy these
+    saved or that were set in Android before you picked another one. Android's own backup may copy these
     to your Google account and to a new phone, like other app settings.
   - **Which of its tiles are in Quick Settings**, to show a check on the main screen. Not backed up.
   - **What two settings were before the app changed them**: your color correction mode (before
     grayscale) and the chargers that keep the screen on, to put them back. Not backed up.
-  - **What the app last set extra dim to** (on or off, and the intensity), because Android does
+  - **What the app last set tap to wake to**, and the last Private DNS hostname you removed. Not backed up.
+  - **What the app last set extra dim to** (on or off, the intensity, and how often the phone had
+    been started by then), because Android does
     not let apps read those two settings back. Not backed up.
   - Uninstalling the app, or Settings › Apps › Quick Settings › Storage › Clear storage, deletes all of this.
 - Permissions, all used only for that:

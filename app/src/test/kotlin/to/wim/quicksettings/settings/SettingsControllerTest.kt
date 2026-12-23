@@ -189,4 +189,58 @@ class SettingsControllerTest {
         assertFalse(c.tap(TileId.PrivateDns))
         assertFalse(c.tap(TileId.Keyboard))
     }
+
+    @Test
+    fun `a tap Android refuses says so`() {
+        val audio = FakeAudio(RingerMode.Silent).apply { refuseRinger = true }
+        val c = SettingsController(device("system/haptic_feedback_intensity" to "0", audio = audio).first) { defaults }
+        assertFalse(c.tap(TileId.Ringer))
+        assertFalse(c.tap(TileId.TouchVibration))
+        audio.refuseRinger = false
+        assertTrue(c.tap(TileId.Ringer))
+    }
+
+    @Test
+    fun `a hostname that gets replaced is kept`() {
+        val kept = mutableListOf<String>()
+        val (d, _) = device("global/private_dns_mode" to "hostname", "global/private_dns_specifier" to "Typed.example.com")
+        val c = SettingsController(d, kept::add) { defaults }
+        c.write(PrivateDnsSetting, PrivateDnsSetting.AUTOMATIC)
+        c.write(PrivateDnsSetting, "hostname:typed.example.com")
+        assertEquals(emptyList<String>(), kept)
+        c.write(PrivateDnsSetting, "hostname:b.com")
+        assertEquals(listOf("typed.example.com"), kept)
+        defaults = defaults.with(Catalog.PrivateDns, "hostname:c.com")
+        c.reset(PrivateDnsSetting)
+        assertEquals(listOf("typed.example.com", "b.com"), kept)
+        c.toggleDns()
+        defaults = defaults.with(Catalog.PrivateDns, "hostname:d.com")
+        c.toggleDns()
+        assertEquals(listOf("typed.example.com", "b.com", "c.com"), kept)
+    }
+
+    @Test
+    fun `a hostname the user removed is not saved again`() {
+        val kept = mutableListOf<String>()
+        val (d, _) = device("global/private_dns_mode" to "opportunistic", "global/private_dns_specifier" to "a.com")
+        val c = SettingsController(d, kept::add) { defaults }
+        c.hostnameRemoved("a.com")
+        c.write(PrivateDnsSetting, "hostname:b.com")
+        assertEquals(emptyList<String>(), kept)
+        c.write(PrivateDnsSetting, "hostname:a.com")
+        c.write(PrivateDnsSetting, "hostname:b.com")
+        assertEquals(listOf("b.com", "a.com"), kept)
+    }
+
+    @Test
+    fun `reset from a notification needs a window for what Android may refuse`() {
+        val audio = FakeAudio(RingerMode.Vibrate)
+        val c = SettingsController(device("system/haptic_feedback_intensity" to "0", audio = audio).first) { defaults }
+        assertFalse(c.resetNeedsWindow(listOf(Catalog.Ringer), 36))
+        assertTrue(c.resetNeedsWindow(listOf(Catalog.Ringer), 37))
+        assertFalse(c.resetNeedsWindow(listOf(Catalog.HeadsUp), 37))
+        assertTrue(c.resetNeedsWindow(listOf(Catalog.TouchVibration), 36))
+        audio.ringerMode = RingerMode.Silent
+        assertTrue(c.resetNeedsWindow(listOf(Catalog.Ringer), 36))
+    }
 }

@@ -106,6 +106,8 @@ these checks are about how it looks on your own phone:
       Instructions.
 - [ ] **Lock screen**: with the phone locked, tap the USB debugging or Private DNS tile: Android asks
       to unlock before anything changes. Another tile, such as Rotation, works at once.
+- [ ] **Ringer**: tap the Ringer tile: sound and vibrate alternate (Android 17: the shade closes). With
+      the phone on Silent, a tap opens the volume panel.
 - [ ] **Volume keys**: open the Sound popup and press them: the slider moves along.
 - [ ] **Popup tiles**: with everything at its default the tile is off and says "Default";
       change one setting and it lights up and names it. Reset puts it back. Long-press opens

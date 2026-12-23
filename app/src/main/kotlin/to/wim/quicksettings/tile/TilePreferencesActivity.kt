@@ -18,8 +18,9 @@ import to.wim.quicksettings.ui.panel.PanelActivity
 class TilePreferencesActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Any app can start this, also with extras that can't be read.
         @Suppress("DEPRECATION") // The typed overload needs API 33; minSdk is 31.
-        val component = intent.getParcelableExtra<ComponentName>(Intent.EXTRA_COMPONENT_NAME)
+        val component = runCatching { intent.getParcelableExtra<ComponentName>(Intent.EXTRA_COMPONENT_NAME) }.getOrNull()
         val tile = TileId.entries.firstOrNull { serviceOf(it).name == component?.className }
         val kind = tile?.kind
         val popup = tile?.popup

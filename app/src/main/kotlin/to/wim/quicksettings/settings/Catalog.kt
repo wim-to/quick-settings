@@ -69,9 +69,13 @@ object Catalog {
     private const val KEY_TAP_GESTURE = "doze_tap_gesture"
     private const val KEY_DOUBLE_TAP = "double_tap_to_wake"
 
+    /** What the app last wrote to both. */
+    private const val MEMORY_TAP_TO_WAKE = "tap_to_wake"
+
     /**
      * Pixels use "Tap to check phone" (doze_tap_gesture), AOSP-based phones "Tap to wake"
-     * (double_tap_to_wake). Both are kept in step; a phone ignores the one it doesn't use.
+     * (double_tap_to_wake). Both are kept in step; a phone ignores the one it doesn't use. When
+     * they differ, Android's Settings changed the one that is no longer as the app wrote it.
      */
     val TapToWake =
         Toggle(
@@ -80,12 +84,14 @@ object Catalog {
             keys = listOf(Table.Secure to KEY_TAP_GESTURE, Table.Secure to KEY_DOUBLE_TAP),
             defaultOn = true,
             reader = { d ->
-                val gesture = d.int(Table.Secure, KEY_TAP_GESTURE) ?: d.int(Table.Secure, KEY_DOUBLE_TAP)
-                gesture == null || gesture != 0
+                val gesture = d.int(Table.Secure, KEY_TAP_GESTURE)?.let { it != 0 }
+                val doubleTap = d.int(Table.Secure, KEY_DOUBLE_TAP)?.let { it != 0 }
+                val wrote = d.memory.recall(MEMORY_TAP_TO_WAKE)?.let { it == "1" }
+                if (gesture != null && doubleTap != null && gesture != doubleTap && wrote != null) !wrote else gesture ?: doubleTap ?: true
             },
             writer = { d, on ->
                 d.put(Table.Secure, KEY_TAP_GESTURE, on)
-                d.put(Table.Secure, KEY_DOUBLE_TAP, on)
+                if (d.put(Table.Secure, KEY_DOUBLE_TAP, on)) d.memory.remember(MEMORY_TAP_TO_WAKE, if (on) "1" else "0")
             },
         )
 
@@ -159,17 +165,29 @@ object Catalog {
 
     private const val KEY_EXTRA_DIM = "reduce_bright_colors_activated"
     private const val KEY_EXTRA_DIM_LEVEL = "reduce_bright_colors_level"
-    private const val EXTRA_DIM_LEVEL_DEFAULT = 30
+
+    /** The strengths Android's own slider goes through, and the one it starts at (config_reduceBrightColorsStrength*). */
+    private const val EXTRA_DIM_WEAKEST = 25
+    private const val EXTRA_DIM_STRONGEST = 90
+    private const val EXTRA_DIM_START = 50
+
+    /** Android 16 keeps the slider's percentage, earlier versions the strength itself. */
+    private const val SDK_EXTRA_DIM_PERCENTAGE = 36
 
     /** What the app last wrote to Extra dim and its level. */
     private const val MEMORY_EXTRA_DIM = "extra_dim"
     private const val MEMORY_EXTRA_DIM_LEVEL = "extra_dim_level"
 
+    /** How often the phone had started by then: Android switches extra dim off when it restarts. */
+    private const val MEMORY_EXTRA_DIM_BOOT = "extra_dim_boot"
+    private const val KEY_BOOT_COUNT = "boot_count"
+
     /**
      * Extra dim. Android lets apps write its two settings but not read them (they are hidden
      * and not marked readable, so a read is refused on Android 12 and later). Where the read
      * fails the app goes by what it wrote last; a change made elsewhere is then not seen, and
-     * the next tap may have to be repeated.
+     * the next tap may have to be repeated. After a restart it is off, unless "Keep on after
+     * device restarts" is on in Android's Settings, which can't be read either.
      */
     val ExtraDim =
         Toggle(
@@ -177,27 +195,46 @@ object Catalog {
             access = Access.Secure,
             keys = listOf(Table.Secure to KEY_EXTRA_DIM),
             defaultOn = false,
-            reader = { d -> (d.int(Table.Secure, KEY_EXTRA_DIM) ?: d.memory.recall(MEMORY_EXTRA_DIM)?.toIntOrNull() ?: 0) != 0 },
+            reader = { d ->
+                val restarted = d.memory.recall(MEMORY_EXTRA_DIM_BOOT)?.let { it != d.string(Table.Global, KEY_BOOT_COUNT) } ?: false
+                (d.int(Table.Secure, KEY_EXTRA_DIM) ?: d.memory.recall(MEMORY_EXTRA_DIM)?.toIntOrNull()?.takeUnless { restarted } ?: 0) != 0
+            },
             writer = { d, on ->
-                if (d.put(Table.Secure, KEY_EXTRA_DIM, on)) d.memory.remember(MEMORY_EXTRA_DIM, if (on) "1" else "0")
+                if (d.put(Table.Secure, KEY_EXTRA_DIM, on)) {
+                    d.memory.remember(MEMORY_EXTRA_DIM, if (on) "1" else "0")
+                    d.memory.remember(MEMORY_EXTRA_DIM_BOOT, d.string(Table.Global, KEY_BOOT_COUNT))
+                }
             },
         )
 
-    /** Extra dim intensity, which Android keeps as 0..100. */
+    /** Versions up to 0.4.2 didn't note the start count: from now on their value counts until the next restart. */
+    fun noteExtraDimBoot(d: Device) {
+        if (d.memory.recall(MEMORY_EXTRA_DIM) != null && d.memory.recall(MEMORY_EXTRA_DIM_BOOT) == null) {
+            d.memory.remember(MEMORY_EXTRA_DIM_BOOT, d.string(Table.Global, KEY_BOOT_COUNT))
+        }
+    }
+
+    /** Extra dim intensity, along the same range as Android's own slider. */
     val ExtraDimLevel =
         Level(
             id = "extra_dim_level",
             access = Access.Secure,
             keys = listOf(Table.Secure to KEY_EXTRA_DIM_LEVEL),
             reader = { d ->
-                val level =
-                    d.int(Table.Secure, KEY_EXTRA_DIM_LEVEL)
-                        ?: d.memory.recall(MEMORY_EXTRA_DIM_LEVEL)?.toIntOrNull()
-                        ?: EXTRA_DIM_LEVEL_DEFAULT
-                level / 100f
+                val level = d.int(Table.Secure, KEY_EXTRA_DIM_LEVEL) ?: d.memory.recall(MEMORY_EXTRA_DIM_LEVEL)?.toIntOrNull()
+                if (level != null && d.sdk >= SDK_EXTRA_DIM_PERCENTAGE) {
+                    level / 100f
+                } else {
+                    ((level ?: EXTRA_DIM_START) - EXTRA_DIM_WEAKEST).toFloat() / (EXTRA_DIM_STRONGEST - EXTRA_DIM_WEAKEST)
+                }
             },
             writer = { d, p ->
-                val level = (p * 100).roundToInt()
+                val level =
+                    if (d.sdk >= SDK_EXTRA_DIM_PERCENTAGE) {
+                        (p * 100).roundToInt()
+                    } else {
+                        EXTRA_DIM_WEAKEST + (p * (EXTRA_DIM_STRONGEST - EXTRA_DIM_WEAKEST)).roundToInt()
+                    }
                 if (d.put(Table.Secure, KEY_EXTRA_DIM_LEVEL, level)) d.memory.remember(MEMORY_EXTRA_DIM_LEVEL, level.toString())
             },
         )
@@ -209,8 +246,9 @@ object Catalog {
     /** Android's default colour correction mode (deuteranomaly), put back when grayscale ends. */
     private const val DALTONIZER_DEFAULT = 12
 
-    /** The colour correction mode that was on before grayscale. */
+    /** The colour correction mode from before grayscale: "11" when it was on, "11:off" when only chosen. */
     private const val MEMORY_CORRECTION = "colour_correction"
+    private const val CORRECTION_OFF = ":off"
 
     /**
      * Grayscale is colour correction in its "monochromacy" mode (0), as Bedtime mode uses it.
@@ -232,15 +270,16 @@ object Catalog {
                 val correcting = d.bool(Table.Secure, KEY_DALTONIZER_ON, missing = false)
                 if (on) {
                     if (mode != DALTONIZER_GRAYSCALE) {
-                        d.memory.remember(MEMORY_CORRECTION, mode?.takeIf { correcting }?.toString())
+                        d.memory.remember(MEMORY_CORRECTION, mode?.let { if (correcting) "$it" else "$it$CORRECTION_OFF" })
                     } else if (!correcting) {
                         d.memory.remember(MEMORY_CORRECTION, null)
                     }
                     d.put(Table.Secure, KEY_DALTONIZER, DALTONIZER_GRAYSCALE)
                     d.put(Table.Secure, KEY_DALTONIZER_ON, true)
                 } else if (mode == DALTONIZER_GRAYSCALE) {
-                    val before = d.memory.recall(MEMORY_CORRECTION)?.toIntOrNull()
-                    if (before == null || !correcting) d.put(Table.Secure, KEY_DALTONIZER_ON, false)
+                    val stored = d.memory.recall(MEMORY_CORRECTION)
+                    val before = stored?.removeSuffix(CORRECTION_OFF)?.toIntOrNull()
+                    if (before == null || stored.endsWith(CORRECTION_OFF) || !correcting) d.put(Table.Secure, KEY_DALTONIZER_ON, false)
                     d.put(Table.Secure, KEY_DALTONIZER, before ?: DALTONIZER_DEFAULT)
                     d.memory.remember(MEMORY_CORRECTION, null)
                 }
@@ -286,15 +325,24 @@ object Catalog {
     val NotificationVolume = volume("volume_notification", Stream.Notification)
     val AlarmVolume = volume("volume_alarm", Stream.Alarm)
 
-    /** "Touch feedback" (vibration on taps). A public System setting. */
+    private const val KEY_TOUCH_VIBRATION = "haptic_feedback_enabled"
+    private const val KEY_TOUCH_VIBRATION_STRENGTH = "haptic_feedback_intensity"
+
+    /**
+     * "Touch feedback" (vibration on taps). A public System setting, but Android's own Settings
+     * also puts the strength on 0 when it is switched off there. Apps can read that and not write
+     * it, so then only Android's Settings can switch it on again.
+     */
     val TouchVibration =
         Toggle(
             id = "touch_vibration",
             access = Access.System,
-            keys = listOf(Table.System to "haptic_feedback_enabled"),
+            keys = listOf(Table.System to KEY_TOUCH_VIBRATION, Table.System to KEY_TOUCH_VIBRATION_STRENGTH),
             defaultOn = true,
-            reader = { d -> d.bool(Table.System, "haptic_feedback_enabled", missing = true) },
-            writer = { d, on -> d.put(Table.System, "haptic_feedback_enabled", on) },
+            reader = { d ->
+                d.bool(Table.System, KEY_TOUCH_VIBRATION, missing = true) && d.bool(Table.System, KEY_TOUCH_VIBRATION_STRENGTH, missing = true)
+            },
+            writer = { d, on -> d.put(Table.System, KEY_TOUCH_VIBRATION, on) },
         )
 
     /** Notifications that pop up over the screen (heads-up). */

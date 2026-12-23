@@ -78,4 +78,10 @@ class PrivateDnsTest {
         assertFalse(PrivateDnsSetting.isValid("hostname:nope"))
         assertFalse(PrivateDnsSetting.isValid("something"))
     }
+
+    @Test
+    fun `a hostname typed in capitals is the same one`() {
+        val (d, _) = device("global/private_dns_mode" to "hostname", "global/private_dns_specifier" to "DNS.Example.com")
+        assertEquals("hostname:dns.example.com", PrivateDnsSetting.encoded(d))
+    }
 }

@@ -16,12 +16,12 @@ change, where Android keeps it and what it needs.
 | Screen | Tap to wake | `Secure` `doze_tap_gesture` (Pixel) + `double_tap_to_wake` (AOSP) | adb | On |
 | Screen | Rotation (auto / portrait / landscape) | `System` `accelerometer_rotation`, `user_rotation` | Modify system settings | phone's* |
 | Color | Night Light + warmth | `Secure` `night_display_activated`, `night_display_color_temperature` (2596–4082 K) | adb | phone's* |
-| Color | Extra dim + intensity | `Secure` `reduce_bright_colors_activated`, `reduce_bright_colors_level` (write only: Android refuses the read, so the app shows what it wrote last) | adb | phone's* |
+| Color | Extra dim + intensity | `Secure` `reduce_bright_colors_activated`, `reduce_bright_colors_level` (write only: Android refuses the read, so the app shows what it wrote last, and off after a restart; strength 25–90 before Android 16, a percentage from 16 on) | adb | phone's* |
 | Color | Grayscale | `Secure` `accessibility_display_daltonizer_enabled` + `accessibility_display_daltonizer` = 0 | adb | phone's* |
 | Color | Color inversion | `Secure` `accessibility_display_inversion_enabled` | adb | phone's* |
 | Sound | Ringer (sound / vibrate) | `AudioManager.ringerMode` (mirrored in `Global` `mode_ringer`) | none | phone's* |
 | Sound | Media, ring, notification, alarm volume (sliders) | `AudioManager` stream volumes | none | (none) |
-| Sound | Touch vibration | `System` `haptic_feedback_enabled` | Modify system settings | phone's* |
+| Sound | Touch vibration | `System` `haptic_feedback_enabled` (off too while `haptic_feedback_intensity` is 0, which only Android's Settings can change) | Modify system settings | phone's* |
 | Sound | Pop-up notifications | `Global` `heads_up_notifications_enabled` | adb | phone's* |
 | Developer | USB debugging | `Global` `adb_enabled` | adb | phone's* |
 | Developer | Wireless debugging | `Global` `adb_wifi_enabled` | adb | phone's* |
@@ -58,7 +58,10 @@ timeout). "adb" is `WRITE_SECURE_SETTINGS`, granted once with adb.
   default. A tile without the permission it needs opens the main screen. A popup tile only counts the
   rows its popup shows. Long-press
   (`TilePreferencesActivity`): a popup tile opens Android's settings page, a single tile its popup.
-  Keyboard and Volume go through the invisible `action/ActionActivity`. On the lock screen the USB
+  Keyboard and Volume go through the invisible `action/ActionActivity`, and from Android 17 on the
+  ringer tile too (`TileId.needsWindow`): Android ignores ringer changes from an app without a window. When Android
+  refuses a change (the ringer on Silent, touch vibration), the app shows where it can be changed:
+  the volume panel or the sound settings. On the lock screen the USB
   debugging, wireless debugging and Private DNS tiles (`Catalog.guarded`) ask to unlock first.
 - **Popups** (`ui/panel/`): one floating activity for every `Group`, styled like Android's Internet
   dialog, with the rows the user chose. Rows that differ from their default are highlighted. The
