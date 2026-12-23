@@ -1,3 +1,27 @@
+# Findings: Quick Settings, 2026-12-23 (sixth full audit)
+
+Three fresh reviewers for this app and two shared with Snoozer (security, screens) read the code
+without the earlier list. Nothing Critical or High, for the second round in a row.
+
+| Id | Area | Title | Severity | Evidence | Status | Where |
+| --- | --- | --- | --- | --- | --- | --- |
+| Q-36 | data | "On" at the first start became normal for USB and wireless debugging, so Reset could switch them on (raised from Low) | Medium | CONFIRMED, test | FIXED for new installs; a default already stored stays | `Catalog.seeded` |
+| Q-49 | data | The same for Night Light: first opened in the evening, Reset switched it on at noon | Medium | CONFIRMED, test | FIXED, as Q-36 | `Catalog.seeded` |
+| Q-16 | data | A timeout without a button (30 s, 2 min) counted as changed from the start, could not be made normal, and was replaced by 1 minute (raised from Low) | Medium | CONFIRMED, test | FIXED | `Catalog.Timeout` |
+| Q-38 | bug | Portrait and Landscape swapped on tablets that are landscape by nature (raised from Low) | Medium | CONFIRMED in Android's source (`DisplayRotation`), test | FIXED, to be tried on a tablet | `Catalog.Rotation` |
+| Q-50 | bug | The wireless debugging tile stayed lit when Android switched it off at once (was part of Q-38) | Low | CONFIRMED in Android's source | FIXED, to be tried on a phone | `TileServices` |
+| Q-51 | visual | A long hostname touched the edges of its row | Low | CONFIRMED, screenshot | FIXED | `PanelScreen` |
+| Q-52 | data | A hostname that is only the default disappears when another default is chosen; the bin on a hostname that is in use or the default leaves the row standing | Low | CONFIRMED, test | OPEN | `PanelActivity` |
+| Q-53 | bug | Three different animation scales become one after Reset | Low | CONFIRMED, test | OPEN | `Catalog.Animations` |
+| Q-54 | bug | After a failed read of its settings file the app follows it again only after a restart | Low | SUSPECTED on a phone | OPEN | `SettingsRepository` |
+| Q-55 | bug | In Vibrate the notification volume slider jumps back, though Android keeps the new volume | Low | CONFIRMED in Android's source | OPEN | `PanelScreen` |
+| Q-56 | bug | The keyboard picker can open twice when the phone is turned meanwhile; quick taps can leave a notification with old text | Low | SUSPECTED | OPEN | `ActionActivity`, `Notifications` |
+| Q-57 | security | An app that may draw over others can surround the debugging switch and lure a tap; a new computer still has to be allowed | Low | Path CONFIRMED, trick SUSPECTED | OPEN | `PanelActivity` |
+| Q-58 | visual | At 200% text the timeout buttons differ in height and "Hochformat" is tiny; some icon buttons lack a long-press name | Low | CONFIRMED, screenshots | OPEN | `ConnectedChoice`, `MainScreen` |
+
+Still open and unchanged: Q-13, Q-14 (one reviewer rates the unpinned actions Medium, because a
+stolen signing key can't be replaced), Q-19, Q-20, Q-21, Q-37, Q-39 and the always-on part of Q-38.
+
 # Findings: Quick Settings, 2026-12-23 (fifth full audit)
 
 Three fresh reviewers for this app and two shared with Snoozer (security, screens) read the code

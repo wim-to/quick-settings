@@ -2,6 +2,19 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-23: What counts as normal after the first start (sixth full audit)
+
+- **Debugging and Night Light are no longer taken over as normal.** "On" at the first start is often
+  chance (debugging for the set-up with adb, Night Light by its schedule), and then Reset switched
+  them on. The cost: with USB debugging on, the Developer tile is lit and its notification shows
+  until it is off or **Use current** is tapped. Choices stored by earlier versions stay.
+- **Every screen timeout can be the default,** also one the popup has no button for. The app used to
+  replace it with 1 minute.
+- **Rotation follows the screen's natural direction,** so Portrait is portrait on tablets that are
+  landscape by nature too. Foldables are left out: Android keeps one direction for both screens.
+- **The wireless debugging tile looks again a second after a tap:** Android switches it off by
+  itself without a known Wi-Fi network.
+
 ## 2026-12-23: Only what the device can do (fifth full audit)
 
 - **Vibrate is only offered with a vibration motor.** Android turns it into Silent otherwise. With Sound as the

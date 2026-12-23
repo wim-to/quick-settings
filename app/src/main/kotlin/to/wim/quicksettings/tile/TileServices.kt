@@ -2,6 +2,8 @@ package to.wim.quicksettings.tile
 
 import android.content.Intent
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import to.wim.quicksettings.R
@@ -32,6 +34,9 @@ import to.wim.quicksettings.ui.valueText
 abstract class AppTileService(
     val tile: TileId,
 ) : TileService() {
+    private val handler = Handler(Looper.getMainLooper())
+    private val renderAgain = Runnable { render() }
+
     override fun onTileAdded() {
         super.onTileAdded()
         quickSettingsApp.repository.setAdded(tile, true)
@@ -49,6 +54,11 @@ abstract class AppTileService(
         quickSettingsApp.repository.setAdded(tile, true)
         render()
         quickSettingsApp.sync()
+    }
+
+    override fun onStopListening() {
+        handler.removeCallbacks(renderAgain)
+        super.onStopListening()
     }
 
     override fun onClick() {
@@ -87,6 +97,11 @@ abstract class AppTileService(
         }
         render()
         app.sync()
+        if (tile == TileId.WirelessDebugging) {
+            // Without Wi-Fi, or on a network it doesn't know, Android switches it off again at once.
+            handler.removeCallbacks(renderAgain)
+            handler.postDelayed(renderAgain, RENDER_AGAIN_MS)
+        }
     }
 
     /** Where the setting can still be changed when a tap couldn't. */
@@ -109,6 +124,8 @@ abstract class AppTileService(
         qs.updateTile()
     }
 }
+
+private const val RENDER_AGAIN_MS = 1_000L
 
 /** What a tile shows: lit or not, the line under its name, and a longer text for screen readers. */
 data class TileLook(

@@ -62,6 +62,7 @@ object Catalog {
             appDefault = TIMEOUT_1_MIN,
             reader = { d -> d.int(Table.System, KEY_TIMEOUT)?.toString() },
             writer = { d, v -> v.toIntOrNull()?.let { d.put(Table.System, KEY_TIMEOUT, it) } },
+            alsoDefault = { v -> (v.toIntOrNull() ?: 0) > 0 },
         )
 
     val AlwaysOn = secureToggle("always_on", Table.Secure, "doze_always_on", defaultOn = false, missing = false)
@@ -103,10 +104,16 @@ object Catalog {
     private const val KEY_AUTO_ROTATE = "accelerometer_rotation"
     private const val KEY_USER_ROTATION = "user_rotation"
 
+    /** What 0 to 3 quarter turns are, by the screen's natural direction. */
+    private val PORTRAIT_TURNS = listOf(ROTATION_PORTRAIT, ROTATION_LANDSCAPE, ROTATION_UPSIDE_DOWN, ROTATION_LANDSCAPE_REVERSED)
+    private val LANDSCAPE_TURNS = listOf(ROTATION_LANDSCAPE, ROTATION_PORTRAIT, ROTATION_LANDSCAPE_REVERSED, ROTATION_PORTRAIT)
+
     /**
      * Auto-rotate, or the screen locked in one direction. Android's user_rotation counts quarter
-     * turns from the natural (portrait) direction: 0 portrait, 1 landscape, 2 upside down, 3 the
-     * other landscape. Apps that fix their own direction still win.
+     * turns from the screen's natural direction. On a phone: 0 portrait, 1 landscape, 2 upside down,
+     * 3 the other landscape. On a tablet that is landscape by nature: 0 landscape, 2 the
+     * other landscape, 3 portrait (or 1, on tablets built the other way round).
+     * Apps that fix their own direction still win.
      */
     val Rotation =
         Choice(
@@ -119,19 +126,16 @@ object Catalog {
                 if (d.bool(Table.System, KEY_AUTO_ROTATE, missing = false)) {
                     ROTATION_AUTO
                 } else {
-                    when (d.int(Table.System, KEY_USER_ROTATION) ?: 0) {
-                        0 -> ROTATION_PORTRAIT
-                        1 -> ROTATION_LANDSCAPE
-                        2 -> ROTATION_UPSIDE_DOWN
-                        else -> ROTATION_LANDSCAPE_REVERSED
-                    }
+                    val turns = (d.int(Table.System, KEY_USER_ROTATION) ?: 0).coerceIn(0, 3)
+                    (if (d.landscapeByNature()) LANDSCAPE_TURNS else PORTRAIT_TURNS)[turns]
                 }
             },
             writer = { d, v ->
                 if (v == ROTATION_AUTO) {
                     d.put(Table.System, KEY_AUTO_ROTATE, true)
                 } else {
-                    d.put(Table.System, KEY_USER_ROTATION, if (v == ROTATION_LANDSCAPE) 1 else 0)
+                    val turns = if (d.landscapeByNature()) LANDSCAPE_TURNS.lastIndexOf(v) else PORTRAIT_TURNS.indexOf(v)
+                    d.put(Table.System, KEY_USER_ROTATION, turns.coerceAtLeast(0))
                     d.put(Table.System, KEY_AUTO_ROTATE, false)
                 }
             },
@@ -426,10 +430,11 @@ object Catalog {
 
     /**
      * The settings whose default the first start takes from the phone, so nothing lights up for
-     * how the owner already has things. Values the app doesn't offer (a 2-minute timeout) keep the
-     * app's default.
+     * how the owner already has things. Left out: debugging, which is often on just for the set-up
+     * with adb, and Night Light, which a schedule may have on right then. As a default, "on" would
+     * make Reset switch them on.
      */
-    val seeded: List<Tracked> by lazy { all.filterIsInstance<Tracked>() }
+    val seeded: List<Tracked> by lazy { all.filterIsInstance<Tracked>() - setOf(UsbDebugging, WirelessDebugging, NightLight) }
 
     /** The tracked setting with this [id], if any. */
     fun tracked(id: String): Tracked? = all.filterIsInstance<Tracked>().firstOrNull { it.id == id }

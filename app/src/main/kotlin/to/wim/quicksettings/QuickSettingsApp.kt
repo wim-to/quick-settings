@@ -19,12 +19,13 @@ import to.wim.quicksettings.settings.Device
 import to.wim.quicksettings.settings.SettingsController
 import to.wim.quicksettings.system.AndroidAudio
 import to.wim.quicksettings.system.AndroidRawSettings
+import to.wim.quicksettings.system.landscapeByNature
 
 class QuickSettingsApp : Application() {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val repository: SettingsRepository by lazy { SettingsRepository(this, scope) }
     val audio: AndroidAudio by lazy { AndroidAudio(this) }
-    private val device by lazy { Device(AndroidRawSettings(this), audio, repository.memory, Build.VERSION.SDK_INT) }
+    private val device by lazy { Device(AndroidRawSettings(this), audio, repository.memory, Build.VERSION.SDK_INT) { landscapeByNature(this) } }
     val controller: SettingsController by lazy {
         SettingsController(
             device,
@@ -54,7 +55,7 @@ class QuickSettingsApp : Application() {
         Catalog.all.flatMap { it.keys }.distinct().forEach { (table, key) ->
             contentResolver.registerContentObserver(AndroidRawSettings.uri(table, key), false, observer)
         }
-        // Once: settings new in this version start out at how the phone has them now.
+        // Once: the defaults start out at how the phone has things now.
         // Checked again against what is stored: a slow first read looks unseeded, and seeding over
         // it would replace the user's saved choices.
         if (!repository.defaults.value.seeded) {

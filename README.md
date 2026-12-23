@@ -9,7 +9,7 @@ A popup tile opens a window (laid out like Android's Internet dialog) with relat
 
 | Popup | Settings |
 | --- | --- |
-| **Screen** | Brightness (slider; the X goes back to auto), screen timeout (1, 5 or 30 min), always-on display, tap to wake, rotation |
+| **Screen** | Brightness (slider; the X goes back to auto), screen timeout (1, 5 or 30 min; yours can stay the default), always-on display, tap to wake, rotation |
 | **Color** | Night Light with warmth, extra dim with intensity, grayscale, color inversion |
 | **Sound** | Sound or vibrate, media, ring, notification and alarm volume, touch vibration, pop-up notifications |
 | **Developer** | USB debugging, wireless debugging, animation speed (off, 0.5×, 1×), stay awake while charging |
@@ -20,7 +20,8 @@ differs; **Reset** in the popup puts it all back. The sliders on a tile choose i
 whether a notification (with a Reset button) shows while it differs; on at first for Screen,
 Developer and Network. The sliders on a popup's tile choose which settings the popup shows, and
 **Use current** takes the values as they are now. The first start takes the phone's current
-values as the defaults, so nothing lights up after installing.
+values as the defaults, so little lights up after installing. Debugging and Night Light start
+with "off" as the default: they may be on just then, and Reset should never switch them on.
 
 Long-press a popup tile to open Android's matching settings page.
 

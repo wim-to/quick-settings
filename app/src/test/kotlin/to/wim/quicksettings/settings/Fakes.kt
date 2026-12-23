@@ -78,7 +78,8 @@ fun device(
     vararg values: Pair<String, String>,
     audio: FakeAudio = FakeAudio(),
     sdk: Int = 36,
+    landscapeByNature: Boolean = false,
 ): Pair<Device, FakeRaw> {
     val raw = FakeRaw(*values)
-    return Device(raw, audio, FakeMemory(), sdk) to raw
+    return Device(raw, audio, FakeMemory(), sdk) { landscapeByNature } to raw
 }

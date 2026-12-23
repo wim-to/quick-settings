@@ -11,11 +11,11 @@ change, where Android keeps it and what it needs.
 | Popup | Setting | Where Android keeps it | Permission | Default |
 | --- | --- | --- | --- | --- |
 | Screen | Brightness (auto / manual + slider) | `System` `screen_brightness_mode`, `screen_brightness` | Modify system settings | Auto |
-| Screen | Screen timeout (1, 5, 30 min) | `System` `screen_off_timeout` | Modify system settings | 1 min |
+| Screen | Screen timeout (1, 5, 30 min) | `System` `screen_off_timeout` | Modify system settings | phone's* |
 | Screen | Always-on display | `Secure` `doze_always_on` | adb | Off |
 | Screen | Tap to wake | `Secure` `doze_tap_gesture` (Pixel) + `double_tap_to_wake` (AOSP) | adb | On |
-| Screen | Rotation (auto / portrait / landscape) | `System` `accelerometer_rotation`, `user_rotation` | Modify system settings | phone's* |
-| Color | Night Light + warmth | `Secure` `night_display_activated`, `night_display_color_temperature` (2596–4082 K) | adb | phone's* |
+| Screen | Rotation (auto / portrait / landscape) | `System` `accelerometer_rotation`, `user_rotation` (counted from the screen's natural direction, which is landscape on many tablets: `Device.landscapeByNature`) | Modify system settings | phone's* |
+| Color | Night Light + warmth | `Secure` `night_display_activated`, `night_display_color_temperature` (2596–4082 K) | adb | Off |
 | Color | Extra dim + intensity | `Secure` `reduce_bright_colors_activated`, `reduce_bright_colors_level` (write only: Android refuses the read, so the app shows what it wrote last, and off after a restart; strength 25–90 before Android 16, a percentage from 16 on) | adb | phone's* |
 | Color | Grayscale | `Secure` `accessibility_display_daltonizer_enabled` + `accessibility_display_daltonizer` = 0 | adb | phone's* |
 | Color | Color inversion | `Secure` `accessibility_display_inversion_enabled` | adb | phone's* |
@@ -23,16 +23,18 @@ change, where Android keeps it and what it needs.
 | Sound | Media, ring, notification, alarm volume (sliders) | `AudioManager` stream volumes | none | (none) |
 | Sound | Touch vibration | `System` `haptic_feedback_enabled` (off too while `haptic_feedback_intensity` is 0, which only Android's Settings can change) | Modify system settings | phone's* |
 | Sound | Pop-up notifications | `Global` `heads_up_notifications_enabled` | adb | phone's* |
-| Developer | USB debugging | `Global` `adb_enabled` | adb | phone's* |
-| Developer | Wireless debugging | `Global` `adb_wifi_enabled` | adb | phone's* |
+| Developer | USB debugging | `Global` `adb_enabled` | adb | Off |
+| Developer | Wireless debugging | `Global` `adb_wifi_enabled` | adb | Off |
 | Developer | Animations (off / 0.5× / 1×) | `Global` `window_animation_scale`, `transition_animation_scale`, `animator_duration_scale` | adb | phone's* |
 | Developer | Stay awake while charging | `Global` `stay_on_while_plugged_in` (7 = every charger) | adb | phone's* |
 | Network | Private DNS (off / automatic / a hostname, not an IP address) | `Global` `private_dns_mode`, `private_dns_specifier` | adb | any hostname |
 
-\* The first start takes the phone's value as the default of every setting (`Catalog.seeded`,
-`SettingsController.seedDefaults`), so nothing lights up after installing. A value in the column
-is the app's fallback, used when the phone has a value the app doesn't offer (a 2-minute
-timeout). "adb" is `WRITE_SECURE_SETTINGS`, granted once with adb.
+\* The first start takes the phone's value as the default (`Catalog.seeded`,
+`SettingsController.seedDefaults`), so what the owner always has doesn't light up after installing.
+Not for USB debugging, wireless debugging and Night Light: they may be on only at that moment, and
+"on" as a default would make Reset switch them on. A value in the column is the app's fallback, used
+when the phone has a value the app doesn't offer (3× animations). A timeout can always be the
+default, also one without a button (2 minutes). "adb" is `WRITE_SECURE_SETTINGS`, granted once with adb.
 
 - **Settings model** (`settings/`): `Setting` is a `Toggle`, a `Choice` (options as text) or a
   `Level` (slider 0..1); toggles and choices are `Tracked` (they have a default). They read and
@@ -49,7 +51,8 @@ timeout). "adb" is `WRITE_SECURE_SETTINGS`, granted once with adb.
   `device_state` (not backed up). Both are `StateFlow`s, read once at start. A damaged file starts
   empty instead of crashing the app; the phone's values then become the defaults again.
 - **What was there before** (`Memory` in `settings/Device.kt`): the color correction mode that was on
-  before grayscale, and the chargers Stay awake was on for, so switching back doesn't lose them. Kept in
+  before grayscale, the chargers Stay awake was on for, how tap to wake was, whether Quick Settings
+  switched extra dim on, and a hostname just removed, so switching back doesn't lose them. Kept in
   `device_state`.
 - **Tiles** (`tile/TileServices.kt`): one `AppTileService` subclass per tile; the class names are
   how Android remembers a tile (`ScreenTileService` and `DnsTileService` are the old names). A
@@ -65,7 +68,7 @@ timeout). "adb" is `WRITE_SECURE_SETTINGS`, granted once with adb.
   debugging, wireless debugging and Private DNS tiles (`Catalog.guarded`) ask to unlock first.
 - **Popups** (`ui/panel/`): one floating activity for every `Group`, styled like Android's Internet
   dialog, with the rows the user chose. Rows that differ from their default are highlighted. The
-  tune button opens the popup's tune sheet on the main screen; Reset puts everything back. Network has radio rows for Off, Automatic and each hostname, with add and
+  tune button opens the popup's tune sheet on the main screen; Reset puts back every setting the popup shows. Network has radio rows for Off, Automatic and each hostname, with add and
   remove.
 - **Shortcuts** (`settings/Shortcuts.kt`, `shortcut/ShortcutActivity.kt`, `res/xml/shortcuts.xml`
   plus a debug copy): four static launcher shortcuts, one per popup but Developer: Screen, Color,

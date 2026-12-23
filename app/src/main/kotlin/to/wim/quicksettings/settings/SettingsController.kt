@@ -23,7 +23,7 @@ class SettingsController(
     /** The default of [setting]; the app's when this device can't do the user's (it came from another one). */
     fun defaultOf(setting: Tracked): String {
         val chosen = defaults().of(setting)
-        return if (setting is Choice && chosen !in offered(setting)) setting.appDefault else chosen
+        return if (setting is Choice && chosen in setting.options && chosen !in offered(setting)) setting.appDefault else chosen
     }
 
     /** The options of [choice] this device can do. */

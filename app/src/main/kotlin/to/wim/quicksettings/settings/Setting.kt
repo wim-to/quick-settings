@@ -84,6 +84,8 @@ class Choice(
     private val reader: (Device) -> String?,
     private val writer: (Device, String) -> Unit,
     private val offers: (Device, String) -> Boolean = { _, _ -> true },
+    /** Values besides [options] that can be the default: how the phone already was. */
+    private val alsoDefault: (String) -> Boolean = { false },
 ) : Tracked(id, access, keys) {
     /** The current value: one of [options], or something else set elsewhere (null if unreadable). */
     fun read(device: Device): String? = reader(device)
@@ -105,7 +107,7 @@ class Choice(
         value: String,
     ) = write(device, value)
 
-    override fun isValid(value: String): Boolean = value in options
+    override fun isValid(value: String): Boolean = value in options || alsoDefault(value)
 }
 
 /** A slider, 0..1. */
