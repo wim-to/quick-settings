@@ -7,19 +7,27 @@ class FakeRaw(
     val values = mutableMapOf(*initial)
     val writes = mutableListOf<String>()
 
+    /** The app has no permission to write. */
+    var refuseWrites = false
+
+    /** Names ("secure/key") Android lets the app write but not read. */
+    val unreadable = mutableSetOf<String>()
+
     override fun get(
         table: Table,
         key: String,
-    ): String? = values["${table.name.lowercase()}/$key"]
+    ): String? = "${table.name.lowercase()}/$key".let { if (it in unreadable) null else values[it] }
 
     override fun put(
         table: Table,
         key: String,
         value: String,
-    ) {
+    ): Boolean {
+        if (refuseWrites) return false
         val name = "${table.name.lowercase()}/$key"
         writes += "$name=$value"
         values[name] = value
+        return true
     }
 }
 

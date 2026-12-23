@@ -142,6 +142,41 @@ class CatalogTest {
     }
 
     @Test
+    fun `extra dim that Android won't let the app read follows what the app wrote`() {
+        val (d, raw) = device("secure/reduce_bright_colors_activated" to "0")
+        raw.unreadable += listOf("secure/reduce_bright_colors_activated", "secure/reduce_bright_colors_level")
+        assertFalse(Catalog.ExtraDim.read(d))
+
+        Catalog.ExtraDim.write(d, true)
+        assertTrue(Catalog.ExtraDim.read(d))
+        Catalog.ExtraDimLevel.write(d, 0.6f)
+        assertEquals(0.6f, Catalog.ExtraDimLevel.read(d), 0.001f)
+
+        Catalog.ExtraDim.write(d, false)
+        assertFalse(Catalog.ExtraDim.read(d))
+        assertEquals("0", raw.values["secure/reduce_bright_colors_activated"])
+    }
+
+    @Test
+    fun `a refused extra dim write is not taken for done`() {
+        val (d, raw) = device()
+        raw.unreadable += "secure/reduce_bright_colors_activated"
+        raw.refuseWrites = true
+        Catalog.ExtraDim.write(d, true)
+        assertFalse(Catalog.ExtraDim.read(d))
+    }
+
+    @Test
+    fun `extra dim that can be read is read from Android`() {
+        val (d, raw) = device()
+        Catalog.ExtraDim.write(d, true)
+        raw.values["secure/reduce_bright_colors_activated"] = "0"
+        raw.values["secure/reduce_bright_colors_level"] = "80"
+        assertFalse(Catalog.ExtraDim.read(d))
+        assertEquals(0.8f, Catalog.ExtraDimLevel.read(d), 0.001f)
+    }
+
+    @Test
     fun `animations set all three scales`() {
         val (d, raw) = device()
         Catalog.Animations.write(d, Catalog.ANIMATIONS_OFF)

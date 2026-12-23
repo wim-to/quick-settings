@@ -157,10 +157,31 @@ object Catalog {
             },
         )
 
-    val ExtraDim = secureToggle("extra_dim", Table.Secure, "reduce_bright_colors_activated", defaultOn = false, missing = false)
-
+    private const val KEY_EXTRA_DIM = "reduce_bright_colors_activated"
     private const val KEY_EXTRA_DIM_LEVEL = "reduce_bright_colors_level"
     private const val EXTRA_DIM_LEVEL_DEFAULT = 30
+
+    /** What the app last wrote to Extra dim and its level. */
+    private const val MEMORY_EXTRA_DIM = "extra_dim"
+    private const val MEMORY_EXTRA_DIM_LEVEL = "extra_dim_level"
+
+    /**
+     * Extra dim. Android lets apps write its two settings but not read them (they are hidden
+     * and not marked readable, so a read is refused on Android 12 and later). Where the read
+     * fails the app goes by what it wrote last; a change made elsewhere is then not seen, and
+     * the next tap may have to be repeated.
+     */
+    val ExtraDim =
+        Toggle(
+            id = "extra_dim",
+            access = Access.Secure,
+            keys = listOf(Table.Secure to KEY_EXTRA_DIM),
+            defaultOn = false,
+            reader = { d -> (d.int(Table.Secure, KEY_EXTRA_DIM) ?: d.memory.recall(MEMORY_EXTRA_DIM)?.toIntOrNull() ?: 0) != 0 },
+            writer = { d, on ->
+                if (d.put(Table.Secure, KEY_EXTRA_DIM, on)) d.memory.remember(MEMORY_EXTRA_DIM, if (on) "1" else "0")
+            },
+        )
 
     /** Extra dim intensity, which Android keeps as 0..100. */
     val ExtraDimLevel =
@@ -168,8 +189,17 @@ object Catalog {
             id = "extra_dim_level",
             access = Access.Secure,
             keys = listOf(Table.Secure to KEY_EXTRA_DIM_LEVEL),
-            reader = { d -> (d.int(Table.Secure, KEY_EXTRA_DIM_LEVEL) ?: EXTRA_DIM_LEVEL_DEFAULT) / 100f },
-            writer = { d, p -> d.put(Table.Secure, KEY_EXTRA_DIM_LEVEL, (p * 100).roundToInt()) },
+            reader = { d ->
+                val level =
+                    d.int(Table.Secure, KEY_EXTRA_DIM_LEVEL)
+                        ?: d.memory.recall(MEMORY_EXTRA_DIM_LEVEL)?.toIntOrNull()
+                        ?: EXTRA_DIM_LEVEL_DEFAULT
+                level / 100f
+            },
+            writer = { d, p ->
+                val level = (p * 100).roundToInt()
+                if (d.put(Table.Secure, KEY_EXTRA_DIM_LEVEL, level)) d.memory.remember(MEMORY_EXTRA_DIM_LEVEL, level.toString())
+            },
         )
 
     private const val KEY_DALTONIZER_ON = "accessibility_display_daltonizer_enabled"

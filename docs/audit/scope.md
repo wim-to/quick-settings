@@ -1,3 +1,5 @@
-# Scope: quick-settings (to.wim.quicksettings)
-In scope: manifest exports (20 TileServices, MainActivity, TilePreferencesActivity), PendingIntents, Settings.System/Secure/Global writes, backup rules, DataStore use, locale parity, git history, workflows.
-Out of scope: SystemUI behavior, device/emulator runs, Gradle build/lint, dependency CVE scan (no network), any production host. App has no INTERNET permission.
+# Scope: Quick Settings (to.wim.quicksettings), 2026-12-23
+
+- In scope: the source, the unit tests, every screen and popup rendered on the JVM, the workflows, git history, and Android's own source for the settings the app reads and writes.
+- Out of scope: System UI's own behaviour, runs on a phone or emulator, the released app, the signing key and the repository's settings on GitHub.
+- No server, no accounts and no `INTERNET` permission.

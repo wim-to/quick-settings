@@ -16,7 +16,7 @@ change, where Android keeps it and what it needs.
 | Screen | Tap to wake | `Secure` `doze_tap_gesture` (Pixel) + `double_tap_to_wake` (AOSP) | adb | On |
 | Screen | Rotation (auto / portrait / landscape) | `System` `accelerometer_rotation`, `user_rotation` | Modify system settings | phone's* |
 | Color | Night Light + warmth | `Secure` `night_display_activated`, `night_display_color_temperature` (2596–4082 K) | adb | phone's* |
-| Color | Extra dim + intensity | `Secure` `reduce_bright_colors_activated`, `reduce_bright_colors_level` | adb | phone's* |
+| Color | Extra dim + intensity | `Secure` `reduce_bright_colors_activated`, `reduce_bright_colors_level` (write only: Android refuses the read, so the app shows what it wrote last) | adb | phone's* |
 | Color | Grayscale | `Secure` `accessibility_display_daltonizer_enabled` + `accessibility_display_daltonizer` = 0 | adb | phone's* |
 | Color | Color inversion | `Secure` `accessibility_display_inversion_enabled` | adb | phone's* |
 | Sound | Ringer (sound / vibrate) | `AudioManager.ringerMode` (mirrored in `Global` `mode_ringer`) | none | phone's* |

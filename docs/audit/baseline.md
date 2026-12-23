@@ -1,5 +1,11 @@
-# Baseline: quick-settings
-- `python3 -m unittest discover -s scripts/tests`: 36 tests, OK.
-- Gradle not run (brief).
-- Strings: 108 keys in each of 5 locales (nl, fr, de, es, it), complete.
-- Git history searched for key-like strings: no secrets.
+# Baseline: Quick Settings, 2026-12-23
+
+| Gate | Baseline | Final |
+| --- | --- | --- |
+| Unit tests | 100 pass | 103 pass |
+| Android lint (debug and release) | 0 errors, 2 warnings ("newer version available") | the same |
+| Script tests | 36 pass | 36 pass |
+| gitleaks, git history (44 commits, shallow copy) | no leaks | |
+| zizmor (workflows) | 25 findings | see Q-12, Q-14 |
+| Semgrep (Kotlin, Android and workflow rules) | 28 leads, none a finding beyond Q-14 | |
+| OSV-Scanner | not run: its service is blocked in this session | |
