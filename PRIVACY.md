@@ -22,6 +22,8 @@ _Last updated: 2026-12-23_
   - **What two settings were before the app changed them**: your color correction mode (before
     grayscale) and the chargers that keep the screen on, to put them back. Not backed up.
   - **What the app last set tap to wake to**, and the last Private DNS hostname you removed. Not backed up.
+  - **The text of a notification you swiped away**, so the same one doesn't come back. Forgotten once
+    something else changes. Not backed up.
   - **What the app last set extra dim to** (on or off, the intensity, and how often the phone had
     been started by then), because Android does
     not let apps read those two settings back. Not backed up.

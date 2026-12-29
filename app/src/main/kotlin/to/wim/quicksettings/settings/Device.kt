@@ -90,7 +90,7 @@ class Device(
     fun float(
         table: Table,
         key: String,
-    ): Float? = string(table, key)?.toFloatOrNull()
+    ): Float? = string(table, key)?.toFloatOrNull()?.takeIf { it.isFinite() }
 
     fun int(
         table: Table,

@@ -51,7 +51,7 @@
     <string name="main_permission_secure_text">Per display sempre attivo, tocca per riattivare, colori, notifiche popup, opzioni sviluppatore e DNS privato</string>
     <string name="main_granted">Consentito</string>
     <string name="main_adb_title">Concederla con adb</string>
-    <string name="main_adb_steps">Sul telefono apri Impostazioni › Informazioni sullo smartphone e tocca sette volte Numero build per attivare le Opzioni sviluppatore.\nApri Impostazioni › Sistema › Opzioni sviluppatore e attiva Debug USB.\nCollega il telefono a un computer con gli strumenti della piattaforma Android (adb) e consenti il debug USB quando il telefono lo chiede.\nTocca Copia, invia il comando al computer ed eseguilo lì in una finestra dei comandi:</string>
+    <string name="main_adb_steps">Sul telefono apri Impostazioni › Informazioni sullo smartphone e tocca sette volte Numero build per attivare le Opzioni sviluppatore.\nApri Impostazioni › Sistema › Opzioni sviluppatore e attiva Debug USB.\nCollega il telefono a un computer con gli strumenti della piattaforma Android (adb) e consenti il debug USB quando il telefono lo chiede.\nEstrai il file scaricato sul computer e apri una finestra dei comandi in quella cartella.\nTocca Copia, invia il comando al computer ed eseguilo in quella finestra. Se adb non viene trovato, metti davanti .\\ (Windows) o ./ (Mac, Linux):</string>
     <string name="main_section_instructions">Istruzioni</string>
     <string name="animations_title">Animazioni</string>
     <string name="back">Indietro</string>
@@ -81,7 +81,7 @@
     <string name="main_banner_permissions">Alcuni riquadri richiedono prima un\'autorizzazione.</string>
     <string name="main_guide_defaults_steps">Tocca i cursori di un riquadro per scegliere il suo valore predefinito e se mostrare una notifica finché è diverso.\nSul riquadro di un popup scegli anche quali impostazioni mostra il popup.\nRipristina, nel popup o nella notifica, riporta i valori predefiniti.</string>
     <string name="main_guide_defaults_title">Valori predefiniti</string>
-    <string name="main_guide_tiles_steps">Tocca + su un riquadro e conferma.\nNelle Impostazioni rapide, tieni premuto un riquadro per aprire il suo popup o le impostazioni di Android.</string>
+    <string name="main_guide_tiles_steps">Tocca + su un riquadro e conferma.\nNelle Impostazioni rapide di Android, tieni premuto un riquadro per aprire il suo popup o le impostazioni di Android.</string>
     <string name="main_guide_tiles_steps_edit">Apri le Impostazioni rapide e tocca la matita.\nTrascina i riquadri che vuoi.\nTieni premuto un riquadro per aprire il suo popup o le impostazioni di Android.</string>
     <string name="main_guide_tiles_title">Aggiungere riquadri</string>
     <string name="main_more">Altre opzioni</string>
@@ -91,10 +91,10 @@
     <string name="minutes_short">%1$d min</string>
     <string name="night_light_title">Luminosità notturna</string>
     <string name="night_light_warmth">Calore</string>
-    <string name="notification_changed_title">%1$s modificato</string>
+    <string name="notification_changed_title">Modifiche: %1$s</string>
     <string name="panel_notify">Notifica finché modificato</string>
     <string name="panel_reset">Ripristina</string>
-    <string name="panel_use_current">Usa attuali</string>
+    <string name="panel_use_current">Usa i valori attuali come predefiniti</string>
     <string name="ringer_silent">Silenzioso</string>
     <string name="ringer_sound">Suono</string>
     <string name="ringer_title">Modalità suoneria</string>
@@ -126,4 +126,6 @@
     <string name="section_collapsed">Compresso</string>
     <string name="copied">Copiato</string>
     <string name="main_add_by_hand">Android non chiede più di aggiungere questo riquadro. Apri le Impostazioni rapide, tocca la matita e trascinalo.</string>
+    <string name="panel_changed">Modificato</string>
+    <string name="main_notify_blocked">Android non consente le notifiche di questa app. Tocca per consentirle.</string>
 </resources>

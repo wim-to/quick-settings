@@ -117,7 +117,7 @@ these checks are about how it looks on your own phone:
       Android's matching settings page.
 - [ ] **Set up**: a tile's tune button sets its default (the tile lights up or goes off at once),
       and its notification. A wide tile's tune button chooses the popup's rows (the
-      last one can't be switched off); "Use current" takes every value as it is now. The tune
+      last one can't be switched off); "Use current values as defaults" takes every value as it is now. The tune
       button in a popup opens the same sheet in the app.
 - [ ] **Back gesture**: on Permissions or Instructions, drag slowly from the edge: the page shrinks with
       the main screen behind it; let go early and it slides back without a jump. In a setting's sheet opened from a

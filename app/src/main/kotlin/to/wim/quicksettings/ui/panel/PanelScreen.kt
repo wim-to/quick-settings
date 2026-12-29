@@ -70,6 +70,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import to.wim.quicksettings.R
@@ -95,6 +96,7 @@ import to.wim.quicksettings.ui.theme.tilePosition
 import to.wim.quicksettings.ui.titleOf
 import to.wim.quicksettings.ui.valueText
 import java.text.NumberFormat
+import kotlin.math.roundToInt
 
 /** One row as shown: its setting's current value and default, and slider positions. */
 data class RowState(
@@ -189,6 +191,15 @@ fun PanelScreen(
                     SetupCards(state, actions)
                     val rows: List<RowContent> = liveRows(state, actions) { addingHostname = true }
                     val radios = state.rows.any { it.row.setting == PrivateDnsSetting }
+                    if (radios) {
+                        // The popup is called Network: without this, "Off" reads as no network.
+                        Text(
+                            stringResource(titleOf(PrivateDnsSetting)),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(start = 16.dp, bottom = 8.dp).semantics { heading() },
+                        )
+                    }
                     Column(if (radios) Modifier.selectableGroup() else Modifier, verticalArrangement = Arrangement.spacedBy(TileDefaults.Gap)) {
                         rows.forEachIndexed { index, row -> row(TileDefaults.shape(tilePosition(index, rows.size))) }
                     }
@@ -423,6 +434,24 @@ private fun LevelSlider(
     )
 }
 
+/**
+ * A dot on the icon of a row that differs from its default, for who can't tell the row's color
+ * apart; a screen reader says it as well.
+ */
+@Composable
+private fun Modifier.changedDot(changed: Boolean): Modifier {
+    if (!changed) return this
+    val dot = MaterialTheme.colorScheme.primary
+    val edge = MaterialTheme.colorScheme.primaryContainer
+    val name = stringResource(R.string.panel_changed)
+    return semantics { contentDescription = name }.drawWithContent {
+        drawContent()
+        val at = Offset(if (layoutDirection == LayoutDirection.Ltr) size.width else 0f, 0f)
+        drawCircle(edge, radius = 6.dp.toPx(), center = at)
+        drawCircle(dot, radius = 4.dp.toPx(), center = at)
+    }
+}
+
 /** Material's opacity for the content of something that can't be used. */
 private const val DISABLED_ALPHA = 0.38f
 
@@ -455,13 +484,14 @@ private fun BrightnessRow(
                 Icon(
                     painterResource(if (manual) R.drawable.ic_brightness else R.drawable.ic_brightness_auto),
                     contentDescription = null,
+                    modifier = Modifier.changedDot(rs.changed),
                 )
                 Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
                     Text(stringResource(R.string.brightness_title), style = MaterialTheme.typography.titleMedium)
                     Text(
                         text =
                             if (manual) {
-                                stringResource(R.string.brightness_manual, (position * 100).toInt())
+                                stringResource(R.string.brightness_manual, (position * 100).roundToInt())
                             } else {
                                 stringResource(R.string.brightness_auto)
                             },
@@ -506,7 +536,7 @@ private fun ToggleRow(
 ) {
     RowSurface(highlighted, enabled, shape) {
         Column {
-            SwitchContent(iconOf(setting), stringResource(titleOf(setting)), checked, enabled, onCheckedChange)
+            SwitchContent(iconOf(setting), stringResource(titleOf(setting)), checked, highlighted, enabled, onCheckedChange)
             if (level != null) {
                 Column(Modifier.padding(start = 56.dp, end = 16.dp, bottom = 8.dp)) {
                     Text(stringResource(titleOf(level)), style = MaterialTheme.typography.bodyMedium)
@@ -522,6 +552,7 @@ private fun SwitchContent(
     @DrawableRes icon: Int,
     title: String,
     checked: Boolean,
+    highlighted: Boolean,
     enabled: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
@@ -534,7 +565,7 @@ private fun SwitchContent(
                 .heightIn(min = 72.dp)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        Icon(painterResource(icon), contentDescription = null)
+        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.changedDot(highlighted))
         Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(horizontal = 16.dp))
         // The row handles the click, so the switch itself only shows the state.
         SettingSwitch(checked = checked, enabled = enabled)
@@ -559,7 +590,7 @@ private fun ChoiceRow(
     RowSurface(highlighted, enabled, shape) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 24.dp)) {
-                Icon(painterResource(iconOf(choice)), contentDescription = null)
+                Icon(painterResource(iconOf(choice)), contentDescription = null, modifier = Modifier.changedDot(highlighted))
                 Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
                     Text(stringResource(titleOf(choice)), style = MaterialTheme.typography.titleMedium)
                     if (value !in options) {
@@ -628,7 +659,7 @@ private fun RadioRow(
                     .heightIn(min = 56.dp)
                     .padding(start = 4.dp, end = 4.dp),
         ) {
-            RadioButton(selected = selected, onClick = null, enabled = enabled, modifier = Modifier.padding(12.dp))
+            RadioButton(selected = selected, onClick = null, enabled = enabled, modifier = Modifier.padding(12.dp).changedDot(highlighted))
             if (icon != null) Icon(painterResource(icon), contentDescription = null, modifier = Modifier.padding(end = 12.dp))
             Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(top = 8.dp, bottom = 8.dp, end = if (onRemove == null) 12.dp else 0.dp))
             if (onRemove != null) {

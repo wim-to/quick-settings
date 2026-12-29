@@ -12,7 +12,7 @@
     <string name="tap_to_wake_title">Zum Aktivieren tippen</string>
     <string name="panel_settings">Einstellungen</string>
     <string name="panel_done">Fertig</string>
-    <string name="setup_system_title">Systemeinstellungen ändern erlauben</string>
+    <string name="setup_system_title">Ändern der Systemeinstellungen erlauben</string>
     <string name="setup_system_text">Für einige Einstellungen hier nötig.</string>
     <string name="setup_system_button">Erlauben</string>
     <string name="setup_secure_title">Einmaliger Befehl nötig</string>
@@ -47,7 +47,7 @@
     <string name="main_permission_secure_text">Für Always-on-Display, Tippen zum Aktivieren, Farben, Pop-up-Benachrichtigungen, Entwickleroptionen und privates DNS</string>
     <string name="main_granted">Erlaubt</string>
     <string name="main_adb_title">Mit adb erlauben</string>
-    <string name="main_adb_steps">Öffne auf deinem Smartphone Einstellungen › Über das Telefon und tippe siebenmal auf Build-Nummer, um die Entwickleroptionen einzuschalten.\nÖffne Einstellungen › System › Entwickleroptionen und aktiviere USB-Debugging.\nVerbinde dein Smartphone mit einem Computer mit den Android-Plattformtools (adb) und erlaube USB-Debugging, wenn dein Smartphone fragt.\nTippe auf Kopieren, schick den Befehl an den Computer und führe ihn dort in einem Befehlsfenster aus:</string>
+    <string name="main_adb_steps">Öffne auf deinem Smartphone Einstellungen › Über das Telefon und tippe siebenmal auf Build-Nummer, um die Entwickleroptionen einzuschalten.\nÖffne Einstellungen › System › Entwickleroptionen und aktiviere USB-Debugging.\nVerbinde dein Smartphone mit einem Computer mit den Android-Plattformtools (adb) und erlaube USB-Debugging, wenn dein Smartphone fragt.\nEntpacke den Download auf dem Computer und öffne ein Befehlsfenster in diesem Ordner.\nTippe auf Kopieren, schick den Befehl an den Computer und führe ihn in diesem Fenster aus. Wird adb nicht gefunden, setze .\\ (Windows) oder ./ (Mac, Linux) davor:</string>
     <string name="main_section_instructions">Anleitung</string>
     <string name="animations_title">Animationen</string>
     <string name="back">Zurück</string>
@@ -77,7 +77,7 @@
     <string name="main_banner_permissions">Einige Kacheln brauchen erst eine Berechtigung.</string>
     <string name="main_guide_defaults_steps">Tippe bei einer Kachel auf die Schieberegler, um ihren Standardwert zu wählen und ob eine Benachrichtigung erscheint, solange er abweicht.\nBei der Kachel eines Pop-ups wählst du dort auch, welche Einstellungen das Pop-up zeigt.\nZurücksetzen im Pop-up oder in der Benachrichtigung stellt die Standardwerte wieder her.</string>
     <string name="main_guide_defaults_title">Standardwerte</string>
-    <string name="main_guide_tiles_steps">Tippe bei einer Kachel auf + und bestätige.\nHalte in den Schnelleinstellungen eine Kachel gedrückt, um ihr Pop-up oder die Android-Einstellungen zu öffnen.</string>
+    <string name="main_guide_tiles_steps">Tippe bei einer Kachel auf + und bestätige.\nHalte in den Schnelleinstellungen von Android eine Kachel gedrückt, um ihr Pop-up oder die Android-Einstellungen zu öffnen.</string>
     <string name="main_guide_tiles_steps_edit">Öffne die Schnelleinstellungen und tippe auf den Stift.\nZieh die gewünschten Kacheln hinein.\nHalte eine Kachel gedrückt, um ihr Pop-up oder die Android-Einstellungen zu öffnen.</string>
     <string name="main_guide_tiles_title">Kacheln hinzufügen</string>
     <string name="main_more">Weitere Optionen</string>
@@ -90,7 +90,7 @@
     <string name="notification_changed_title">%1$s geändert</string>
     <string name="panel_notify">Benachrichtigung, solange geändert</string>
     <string name="panel_reset">Zurücksetzen</string>
-    <string name="panel_use_current">Aktuelle verwenden</string>
+    <string name="panel_use_current">Aktuelle Werte als Standard verwenden</string>
     <string name="ringer_silent">Lautlos</string>
     <string name="ringer_sound">Ton</string>
     <string name="ringer_title">Klingelmodus</string>
@@ -122,4 +122,6 @@
     <string name="section_collapsed">Eingeklappt</string>
     <string name="copied">Kopiert</string>
     <string name="main_add_by_hand">Android fragt nicht mehr, ob du diese Kachel hinzufügen willst. Öffne die Schnelleinstellungen, tippe auf den Stift und zieh sie hinein.</string>
+    <string name="panel_changed">Geändert</string>
+    <string name="main_notify_blocked">Android lässt die Benachrichtigungen dieser App nicht zu. Tippe, um sie zu erlauben.</string>
 </resources>

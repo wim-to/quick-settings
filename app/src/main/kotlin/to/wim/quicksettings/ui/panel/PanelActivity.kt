@@ -41,6 +41,7 @@ import to.wim.quicksettings.ui.copyAdbCommand
 import to.wim.quicksettings.ui.main.MainActivity
 import to.wim.quicksettings.ui.onSecureGranted
 import to.wim.quicksettings.ui.theme.AppTheme
+import to.wim.quicksettings.ui.titleOf
 
 /**
  * A popup, shaped like Android's Quick Settings Internet dialog: one per [Group], opened from its
@@ -74,6 +75,7 @@ class PanelActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         group = groupOf(intent)
+        setTitle(titleOf(group)) // What a screen reader calls the window.
         window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         window.setGravity(Gravity.CENTER)
         // Read before the first frame, so the window never shows empty.
@@ -94,6 +96,7 @@ class PanelActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         group = groupOf(intent)
+        setTitle(titleOf(group)) // What a screen reader calls the window.
         refresh()
     }
 

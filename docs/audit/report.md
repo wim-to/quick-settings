@@ -1,3 +1,19 @@
+# Eighth full audit of Quick Settings, 2026-12-29
+
+The second round in a row without anything Critical or High, so the rounds stop here.
+
+| Severity | Found | Fixed | Open |
+| --- | --- | --- | --- |
+| Critical | 0 | 0 | 0 |
+| High | 0 | 0 | 0 |
+| Medium | 6 | 6 | 0 |
+| Low | 6 | 2 | 4 |
+
+The list is in `findings.md` (Q-75 to Q-86). The pinned actions and the release's certificate check
+were tested: the right key passes, another key or no answer stops the release.
+
+Residual risk: nothing ran on a real phone.
+
 # Seventh full audit of Quick Settings, 2026-12-29
 
 The first round after the motion and Material 3 pass.

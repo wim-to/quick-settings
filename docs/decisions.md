@@ -2,6 +2,15 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-29: Eighth full audit
+
+- **What was swiped away is remembered on the phone** (`Dismissals`, with the notification's text).
+  In memory alone it came back as soon as Android had stopped the app in between.
+- **A changed row has a dot on its icon.** Its color alone has hardly any contrast with the other rows,
+  and a screen reader said nothing.
+- **"Use current" is now "Use current values as defaults",** because it replaces every default of a popup.
+- **The Network popup names Private DNS above its choices:** "Network: Off" read as no network.
+
 ## 2026-12-29: Seventh full audit
 
 - **A notification that was swiped away stays away** until its text changes. The app used to post the
@@ -17,7 +26,7 @@ Newest first. Add an entry for every notable choice: what was decided, why, and 
   the release builds without a cache, and it stops when the APK has another certificate than the
   earlier releases.
 - **Not done:** guarding the long-press activity of the tiles with a permission. It could break the long
-  press on some phones, and the activity only opens a settings page.
+  press on some phones, and the activity only opens a settings page or one of the popups; it changes nothing by itself.
 
 ## 2026-12-29: Motion and Material 3 Expressive pass (clauder issue 141)
 
