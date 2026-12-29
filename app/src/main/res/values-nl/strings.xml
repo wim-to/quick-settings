@@ -47,7 +47,7 @@
     <string name="main_permission_secure_text">Voor scherm altijd aan, tikken om te activeren, kleuren, pop-upmeldingen, ontwikkelaarsopties en privé-DNS</string>
     <string name="main_granted">Toegestaan</string>
     <string name="main_adb_title">Toestaan met adb</string>
-    <string name="main_adb_steps">Open op je telefoon Instellingen › Over de telefoon en tik zeven keer op Buildnummer om Ontwikkelaarsopties aan te zetten.\nOpen Instellingen › Systeem › Ontwikkelaarsopties en zet USB-foutopsporing aan.\nVerbind je telefoon met een computer met de platformtools van Android (adb) en sta USB-foutopsporing toe als je telefoon erom vraagt.\nTik op Kopiëren, stuur de opdracht naar de computer en voer hem daar uit in een opdrachtvenster:</string>
+    <string name="main_adb_steps">Open op je telefoon Instellingen › Over de telefoon en tik zeven keer op Buildnummer om Ontwikkelaarsopties aan te zetten.\nOpen Instellingen › Systeem › Ontwikkelaarsopties en zet USB-foutopsporing aan.\nVerbind je telefoon met een computer met de platformtools van Android (adb) en sta USB-foutopsporing toe als je telefoon erom vraagt.\nPak de download uit op de computer en open een opdrachtvenster in die map.\nTik op Kopiëren, stuur de opdracht naar de computer en voer hem uit in dat venster. Wordt adb niet gevonden, zet er dan .\\ (Windows) of ./ (Mac, Linux) voor:</string>
     <string name="main_section_instructions">Instructies</string>
     <string name="animations_title">Animaties</string>
     <string name="back">Terug</string>
@@ -77,7 +77,7 @@
     <string name="main_banner_permissions">Sommige tegels hebben eerst een recht nodig.</string>
     <string name="main_guide_defaults_steps">Tik op de schuifregelaars bij een tegel om zijn standaardwaarde te kiezen, en of er een melding komt zolang hij afwijkt.\nBij de tegel van een pop-up kies je daar ook welke instellingen de pop-up toont.\nTerugzetten, in de pop-up of de melding, zet de standaardwaarden terug.</string>
     <string name="main_guide_defaults_title">Standaardwaarden</string>
-    <string name="main_guide_tiles_steps">Tik op + bij een tegel en bevestig.\nHoud in snelle instellingen een tegel ingedrukt om zijn pop-up of de instellingen van Android te openen.</string>
+    <string name="main_guide_tiles_steps">Tik op + bij een tegel en bevestig.\nHoud in het paneel met snelle instellingen van Android een tegel ingedrukt om zijn pop-up of de instellingen van Android te openen.</string>
     <string name="main_guide_tiles_steps_edit">Open snelle instellingen en tik op het potlood.\nSleep de tegels erin die je wilt.\nHoud een tegel ingedrukt om zijn pop-up of de instellingen van Android te openen.</string>
     <string name="main_guide_tiles_title">Tegels toevoegen</string>
     <string name="main_more">Meer opties</string>
@@ -90,7 +90,7 @@
     <string name="notification_changed_title">%1$s gewijzigd</string>
     <string name="panel_notify">Melding zolang gewijzigd</string>
     <string name="panel_reset">Terugzetten</string>
-    <string name="panel_use_current">Huidige gebruiken</string>
+    <string name="panel_use_current">Huidige waarden als standaard gebruiken</string>
     <string name="ringer_silent">Stil</string>
     <string name="ringer_sound">Geluid</string>
     <string name="ringer_title">Belmodus</string>
@@ -122,4 +122,6 @@
     <string name="section_collapsed">Ingevouwen</string>
     <string name="copied">Gekopieerd</string>
     <string name="main_add_by_hand">Android vraagt niet meer om deze tegel toe te voegen. Open snelle instellingen, tik op het potlood en sleep hem erin.</string>
+    <string name="panel_changed">Gewijzigd</string>
+    <string name="main_notify_blocked">Android staat meldingen van deze app niet toe. Tik om ze toe te staan.</string>
 </resources>

@@ -422,7 +422,7 @@ private fun WideTile(
                 Text(
                     contents.joinToString(", "),
                     style = MaterialTheme.typography.bodySmall,
-                    maxLines = 2,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -623,6 +623,9 @@ private fun SettingSheet(
                 summary = null,
                 checked = state.defaults.notifies(setting),
                 onCheckedChange = { actions.onNotify(setting, it) },
+                warning =
+                    stringResource(R.string.main_notify_blocked).takeIf { state.defaults.notifies(setting) && !state.permissions.notifications },
+                onWarningClick = actions.onAllowNotifications,
             )
         }
         SheetButtons(onDone)
@@ -831,7 +834,7 @@ private fun NumberedSteps(
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         steps.forEachIndexed { index, step ->
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(Modifier.semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Box(
                     modifier =
                         Modifier

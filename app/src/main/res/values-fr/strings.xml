@@ -15,8 +15,8 @@
     <string name="setup_system_title">Autoriser la modification des paramètres système</string>
     <string name="setup_system_text">Nécessaire pour certains paramètres ici.</string>
     <string name="setup_system_button">Autoriser</string>
-    <string name="setup_secure_title">Commande unique nécessaire</string>
-    <string name="setup_secure_text">Android n’autorise certains de ces paramètres qu’après une commande unique depuis un ordinateur avec adb :</string>
+    <string name="setup_secure_title">Commande à exécuter une fois</string>
+    <string name="setup_secure_text">Android n’autorise certains de ces paramètres qu’après une commande unique depuis un ordinateur avec adb :</string>
     <string name="setup_secure_button">Copier</string>
     <plurals name="tile_subtitle_changes">
         <item quantity="one">%d modifié</item>
@@ -51,14 +51,14 @@
     <string name="main_permission_secure_text">Pour l’écran toujours activé, toucher pour activer, les couleurs, les notifications pop-up, les options pour les développeurs et le DNS privé</string>
     <string name="main_granted">Autorisé</string>
     <string name="main_adb_title">L’accorder avec adb</string>
-    <string name="main_adb_steps">Sur votre téléphone, ouvrez Paramètres › À propos du téléphone et appuyez sept fois sur Numéro de build pour activer les Options pour les développeurs.\nOuvrez Paramètres › Système › Options pour les développeurs et activez Débogage USB.\nConnectez votre téléphone à un ordinateur équipé des outils de plate-forme Android (adb) et autorisez le débogage USB quand le téléphone le demande.\nAppuyez sur Copier, envoyez la commande à l’ordinateur et exécutez-la dans une fenêtre de commande :</string>
+    <string name="main_adb_steps">Sur votre téléphone, ouvrez Paramètres › À propos du téléphone et appuyez sept fois sur Numéro de build pour activer les Options pour les développeurs.\nOuvrez Paramètres › Système › Options pour les développeurs et activez Débogage USB.\nConnectez votre téléphone à un ordinateur équipé des outils de plate-forme Android (adb) et autorisez le débogage USB quand le téléphone le demande.\nDécompressez le téléchargement sur l’ordinateur et ouvrez une fenêtre de commande dans ce dossier.\nAppuyez sur Copier, envoyez la commande à l’ordinateur et exécutez-la dans cette fenêtre. Si adb est introuvable, ajoutez .\\ (Windows) ou ./ (Mac, Linux) devant :</string>
     <string name="main_section_instructions">Instructions</string>
     <string name="animations_title">Animations</string>
     <string name="back">Retour</string>
     <string name="brightness_manual_short">Manuelle</string>
     <string name="category_display">Écran</string>
     <string name="category_other">Autres</string>
-    <string name="change_format">%1$s : %2$s</string>
+    <string name="change_format">%1$s : %2$s</string>
     <string name="dialog_cancel">Annuler</string>
     <string name="dialog_save">Enregistrer</string>
     <string name="dns_add_hostname">Ajouter un nom d’hôte</string>
@@ -76,12 +76,12 @@
     <string name="invert_title">Inversion des couleurs</string>
     <string name="main_adb_download">Télécharger adb</string>
     <string name="main_adb_keep">Recommencez après avoir réinstallé l’appli. Les mises à jour conservent l’autorisation.</string>
-    <string name="main_adb_what">adb est l’outil gratuit de Google pour envoyer des commandes à un téléphone Android depuis un ordinateur (Windows, Mac ou Linux). Vous n’en avez besoin qu’une fois : la commande ci-dessous autorise cette appli à modifier les paramètres sécurisés.</string>
+    <string name="main_adb_what">adb est l’outil gratuit de Google pour envoyer des commandes à un téléphone Android depuis un ordinateur (Windows, Mac ou Linux). Vous n’en avez besoin qu’une fois : la commande ci-dessous autorise cette appli à modifier les paramètres sécurisés.</string>
     <string name="main_banner_open">Ouvrir</string>
     <string name="main_banner_permissions">Certaines tuiles ont besoin d’une autorisation pour fonctionner.</string>
     <string name="main_guide_defaults_steps">Appuyez sur les curseurs d’une tuile pour choisir sa valeur par défaut et si une notification s’affiche tant qu’elle diffère.\nSur la tuile d’une fenêtre, les curseurs choisissent aussi les paramètres que la fenêtre affiche.\nRéinitialiser, dans la fenêtre ou la notification, rétablit les valeurs par défaut.</string>
     <string name="main_guide_defaults_title">Valeurs par défaut</string>
-    <string name="main_guide_tiles_steps">Appuyez sur + sur une tuile et confirmez.\nDans les Réglages rapides, appuyez de manière prolongée sur une tuile pour ouvrir sa fenêtre ou les paramètres d’Android.</string>
+    <string name="main_guide_tiles_steps">Appuyez sur le + d’une tuile et confirmez.\nDans les Réglages rapides d’Android, appuyez de manière prolongée sur une tuile pour ouvrir sa fenêtre ou les paramètres d’Android.</string>
     <string name="main_guide_tiles_steps_edit">Ouvrez les Réglages rapides et appuyez sur le crayon.\nFaites glisser les tuiles que vous voulez.\nAppuyez de manière prolongée sur une tuile pour ouvrir sa fenêtre ou les paramètres d’Android.</string>
     <string name="main_guide_tiles_title">Ajouter des tuiles</string>
     <string name="main_more">Plus d’options</string>
@@ -91,10 +91,10 @@
     <string name="minutes_short">%1$d min</string>
     <string name="night_light_title">Éclairage nocturne</string>
     <string name="night_light_warmth">Chaleur</string>
-    <string name="notification_changed_title">%1$s modifié</string>
+    <string name="notification_changed_title">Modifications : %1$s</string>
     <string name="panel_notify">Notification tant que modifié</string>
     <string name="panel_reset">Réinitialiser</string>
-    <string name="panel_use_current">Utiliser l’actuel</string>
+    <string name="panel_use_current">Utiliser les valeurs actuelles par défaut</string>
     <string name="ringer_silent">Silencieux</string>
     <string name="ringer_sound">Son</string>
     <string name="ringer_title">Mode de sonnerie</string>
@@ -126,4 +126,6 @@
     <string name="section_collapsed">Réduit</string>
     <string name="copied">Copié</string>
     <string name="main_add_by_hand">Android ne propose plus d’ajouter cette tuile. Ouvrez les Réglages rapides, appuyez sur le crayon et faites-la glisser.</string>
+    <string name="panel_changed">Modifié</string>
+    <string name="main_notify_blocked">Android n’autorise pas les notifications de cette appli. Appuyez pour les autoriser.</string>
 </resources>

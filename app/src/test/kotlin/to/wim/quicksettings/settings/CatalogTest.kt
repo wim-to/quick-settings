@@ -220,6 +220,12 @@ class CatalogTest {
     }
 
     @Test
+    fun `an animation scale that is no number doesn't crash`() {
+        val (d, _) = device("global/window_animation_scale" to "NaN", "global/transition_animation_scale" to "NaN", "global/animator_duration_scale" to "Infinity")
+        assertEquals("1", Catalog.Animations.read(d))
+    }
+
+    @Test
     fun `stay awake includes a dock since Android 13`() {
         val (d, raw) = device(sdk = 33)
         Catalog.StayAwake.write(d, true)

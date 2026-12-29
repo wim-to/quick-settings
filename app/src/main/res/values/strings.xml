@@ -47,7 +47,7 @@
     <string name="main_permission_secure_text">For always-on display, tap to wake, colors, pop-up notifications, developer options and Private DNS</string>
     <string name="main_granted">Allowed</string>
     <string name="main_adb_title">Grant it with adb</string>
-    <string name="main_adb_steps">On your phone, open Settings › About phone and tap Build number seven times to turn on Developer options.\nOpen Settings › System › Developer options and switch on USB debugging.\nConnect your phone to a computer that has Android\'s platform tools (adb) and allow USB debugging when your phone asks.\nTap Copy, send the command to the computer, and run it there in a command window:</string>
+    <string name="main_adb_steps">On your phone, open Settings › About phone and tap Build number seven times to turn on Developer options.\nOpen Settings › System › Developer options and switch on USB debugging.\nConnect your phone to a computer that has Android\'s platform tools (adb) and allow USB debugging when your phone asks.\nUnzip the download on the computer and open a command window in that folder.\nTap Copy, send the command to the computer, and run it in that window. If adb isn’t found, put .\\ (Windows) or ./ (Mac, Linux) in front:</string>
     <string name="main_section_instructions">Instructions</string>
     <string name="animations_title">Animations</string>
     <string name="back">Back</string>
@@ -77,7 +77,7 @@
     <string name="main_banner_permissions">Some tiles need a permission before they work.</string>
     <string name="main_guide_defaults_steps">Tap the sliders on a tile to choose its default and whether a notification shows while it differs.\nOn a popup\'s tile, the sliders also choose which settings the popup shows.\nReset, in the popup or the notification, puts the defaults back.</string>
     <string name="main_guide_defaults_title">Defaults</string>
-    <string name="main_guide_tiles_steps">Tap + on a tile and confirm.\nIn Quick Settings, touch and hold a tile to open its popup or Android\'s settings.</string>
+    <string name="main_guide_tiles_steps">Tap + on a tile and confirm.\nIn Android’s Quick Settings panel, touch and hold a tile to open its popup or Android\'s settings.</string>
     <string name="main_guide_tiles_steps_edit">Open Quick Settings and tap the pencil.\nDrag in the tiles you want.\nTouch and hold a tile to open its popup or Android\'s settings.</string>
     <string name="main_guide_tiles_title">Adding tiles</string>
     <string name="main_more">More options</string>
@@ -90,7 +90,7 @@
     <string name="notification_changed_title">%1$s changed</string>
     <string name="panel_notify">Notification while changed</string>
     <string name="panel_reset">Reset</string>
-    <string name="panel_use_current">Use current</string>
+    <string name="panel_use_current">Use current values as defaults</string>
     <string name="ringer_silent">Silent</string>
     <string name="ringer_sound">Sound</string>
     <string name="ringer_title">Ringer</string>
@@ -122,4 +122,6 @@
     <string name="section_collapsed">Collapsed</string>
     <string name="copied">Copied</string>
     <string name="main_add_by_hand">Android no longer asks to add this tile. Open Quick Settings, tap the pencil and drag it in.</string>
+    <string name="panel_changed">Changed</string>
+    <string name="main_notify_blocked">Android doesn’t allow this app’s notifications. Tap to allow them.</string>
 </resources>

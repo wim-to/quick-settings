@@ -19,7 +19,7 @@ Every setting has a **default**: what is normal for you. The tile lights up and 
 differs; **Reset** in the popup puts it all back. The sliders on a tile choose its default and
 whether a notification (with a Reset button) shows while it differs; on at first for Screen,
 Developer and Network. The sliders on a popup's tile choose which settings the popup shows, and
-**Use current** takes the values as they are now. The first start takes the phone's current
+**Use current values as defaults** takes the values as they are now. The first start takes the phone's current
 values as the defaults, so little lights up after installing. Debugging and Night Light start
 with "off" as the default: they may be on just then, and Reset should never switch them on.
 

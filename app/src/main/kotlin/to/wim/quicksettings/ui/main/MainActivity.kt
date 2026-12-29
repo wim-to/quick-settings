@@ -59,9 +59,11 @@ class MainActivity : ComponentActivity() {
 
     /** When Android was last asked to show a question. */
     private var askedAt = 0L
+    private var asking = false
 
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            asking = false
             // Android stops asking after two refusals and answers "no" at once: go to Settings then.
             if (!granted && answeredWithoutAsking(askedAt, SystemClock.elapsedRealtime())) openNotificationSettings()
             refresh()
@@ -71,7 +73,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (savedInstanceState == null) setUpRequest.value = setUpOf(intent)
+        // Reopened from Recents, the old intent has had its turn.
+        val fromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (savedInstanceState == null && !fromRecents) setUpRequest.value = setUpOf(intent)
         refresh()
         val repository = quickSettingsApp.repository
         lifecycleScope.launch { repository.defaults.combine(repository.addedTiles) { _, _ -> }.collect { refresh() } }
@@ -168,7 +172,7 @@ class MainActivity : ComponentActivity() {
                 result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED
             ) {
                 quickSettingsApp.repository.setAdded(tile, true)
-            } else if (answeredWithoutAsking(asked, SystemClock.elapsedRealtime())) {
+            } else if (result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED && answeredWithoutAsking(asked, SystemClock.elapsedRealtime())) {
                 Toast.makeText(this, R.string.main_add_by_hand, Toast.LENGTH_LONG).show()
             }
         }
@@ -178,6 +182,9 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PERMISSION_GRANTED
         ) {
+            // Android answers a second tap itself, at once.
+            if (asking) return
+            asking = true
             askedAt = SystemClock.elapsedRealtime()
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {

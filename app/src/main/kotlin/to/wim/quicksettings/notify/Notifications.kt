@@ -18,6 +18,7 @@ import to.wim.quicksettings.R
 import to.wim.quicksettings.action.ActionActivity
 import to.wim.quicksettings.quickSettingsApp
 import to.wim.quicksettings.settings.Catalog
+import to.wim.quicksettings.settings.Dismissals
 import to.wim.quicksettings.settings.Group
 import to.wim.quicksettings.settings.Tracked
 import to.wim.quicksettings.system.AndroidRawSettings
@@ -72,7 +73,7 @@ object Notifications {
         return permitted && NotificationManagerCompat.from(context).areNotificationsEnabled()
     }
 
-    /** What each group's notification says now. Posting the same again would bring back one the user swiped away. */
+    /** What each group's notification says now, so the same isn't posted twice. */
     private val posted = mutableMapOf<Group, Any>()
 
     /**
@@ -85,9 +86,11 @@ object Notifications {
         Group.entries.forEach { group ->
             val changes = app.controller.notifiedChanges(group)
             val manager = NotificationManagerCompat.from(context)
+            val dismissals = Dismissals(app.repository.memory)
             if (changes.isEmpty()) {
                 manager.cancel(id(group))
                 posted -= group
+                dismissals.stillDismissed(group, null)
                 return@forEach
             }
             // Android drops what is posted without permission or to a channel that is off: post again once allowed.
@@ -96,6 +99,7 @@ object Notifications {
                 return@forEach
             }
             val text = changes.joinToString(", ") { changeText(context.resources, it, app.controller.encoded(it)) }
+            if (dismissals.stillDismissed(group, text)) return@forEach
             val canReset = changes.any { AndroidRawSettings.permissions(context).allows(it.access) }
             val now = listOf(text, canReset)
             if (posted[group] != now && show(context, id(group), build(context, group, changes, text, canReset))) posted[group] = now
@@ -160,6 +164,7 @@ object Notifications {
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(openIntent)
+            .setDeleteIntent(PendingIntent.getBroadcast(context, group.ordinal, ResetReceiver.dismissedIntent(context, group, text), flags))
             // Without the permission it needs, Reset would do nothing.
             .apply { if (canReset) addAction(reset) }
             .setOngoing(true)
@@ -175,26 +180,39 @@ object Notifications {
     }
 }
 
-/** Handles the notifications' Reset buttons. Not exported: only our PendingIntents reach it. */
+/** Handles the notifications' Reset buttons, and being swiped away. Not exported: only our PendingIntents reach it. */
 class ResetReceiver : BroadcastReceiver() {
     override fun onReceive(
         context: Context,
         intent: Intent,
     ) {
-        if (intent.action != ACTION_RESET) return
         val group = Group.entries.firstOrNull { it.name == intent.getStringExtra(EXTRA_GROUP) } ?: return
         val app = context.quickSettingsApp
+        if (intent.action == ACTION_DISMISSED) {
+            intent.getStringExtra(EXTRA_TEXT)?.let { Dismissals(app.repository.memory).dismissed(group, it) }
+            return
+        }
+        if (intent.action != ACTION_RESET) return
         app.controller.resetNotified(group)
         app.sync()
     }
 
     companion object {
         private const val ACTION_RESET = "to.wim.quicksettings.RESET"
+        private const val ACTION_DISMISSED = "to.wim.quicksettings.DISMISSED"
         private const val EXTRA_GROUP = "group"
+        private const val EXTRA_TEXT = "text"
 
         fun intent(
             context: Context,
             group: Group,
         ): Intent = Intent(context, ResetReceiver::class.java).setAction(ACTION_RESET).putExtra(EXTRA_GROUP, group.name)
+
+        /** Sent when the user swipes the notification that says [text] away. */
+        fun dismissedIntent(
+            context: Context,
+            group: Group,
+            text: String,
+        ): Intent = Intent(context, ResetReceiver::class.java).setAction(ACTION_DISMISSED).putExtra(EXTRA_GROUP, group.name).putExtra(EXTRA_TEXT, text)
     }
 }

@@ -29,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -60,6 +61,7 @@ fun <T : Enum<T>> Pages(
     val home = remember(page) { page.declaringJavaClass.enumConstants!!.first() }
     val kept = rememberSaveableStateHolder()
     val scope = rememberCoroutineScope()
+    val latest by rememberUpdatedState(page)
     var dragging by remember { mutableStateOf(false) }
     // Putting the page back after a gesture that was let go early.
     val settling = remember { mutableStateOf<Job?>(null) }
@@ -77,6 +79,8 @@ fun <T : Enum<T>> Pages(
             }
             onBack()
         } catch (cancelled: CancellationException) {
+            // The Back button was used meanwhile: that change is already on its way.
+            if (latest != page) throw cancelled
             // Run the drag backwards. Animating to the page itself would bring it in as a new one, over the old.
             settling.value =
                 scope.launch {

@@ -1,3 +1,25 @@
+# Findings: Quick Settings, 2026-12-29 (eighth full audit)
+
+Three other fresh reviewers (logic, screens in six languages, security and CI). Nothing Critical or
+High, for the second round in a row.
+
+| Id | Area | Title | Severity | Evidence | Status | Where |
+| --- | --- | --- | --- | --- | --- | --- |
+| Q-75 | bug | A swiped-away notification came back once Android had stopped the app (the fix of Q-68 fell short) | Medium | CONFIRMED, code path, test | FIXED | `Dismissals`, `Notifications` |
+| Q-76 | a11y | Changed rows in a popup were marked by color only (1.0:1 in light) and not for screen readers | Medium | CONFIRMED, measured | FIXED | `PanelScreen` |
+| Q-77 | visual | "Notification while changed" stood on while Android blocks the app's notifications, without a word | Medium | CONFIRMED, screenshot | FIXED | `MainScreen` |
+| Q-78 | text | The adb steps left out unzipping the download and opening the window in that folder | Medium | CONFIRMED | FIXED, six languages | strings |
+| Q-79 | text | "Use current" didn't say that it replaces the popup's defaults | Medium | CONFIRMED | FIXED: clearer name; no undo | strings |
+| Q-80 | visual | The Network popup never named Private DNS | Medium | CONFIRMED, screenshot | FIXED | `PanelScreen` |
+| Q-81 | bug | A page change during a back gesture could leave the wrong page; a double tap on plus or Allow counted as Android's own no; a tune sheet reopened from Recents; "NaN" as animation scale crashed | Low | CONFIRMED, tests and code paths; Recents SUSPECTED | FIXED | `Motion`, `MainActivity`, `Device` |
+| Q-82 | visual | Settings of a wide tile cut off; screen reader names for popups and steps; wrong genders and unclear words in four languages | Low | CONFIRMED | FIXED | several |
+| Q-83 | data | Grayscale can bring back a color correction that was switched off in Android afterwards | Low | CONFIRMED, test | OPEN | `Catalog.Grayscale` |
+| Q-84 | bug | A phone that stores "never" as screen timeout would show 2147483 seconds | Low | SUSPECTED | OPEN | `Duration` |
+| Q-85 | visual | German popup buttons take two lines on a narrow phone; long names with a hyphen break oddly at large text; page titles on tablets don't line up; the X on Brightness means Auto; the check on an added tile gives no answer | Low | CONFIRMED | OPEN | several |
+| Q-86 | CI | Secret scanning and Dependabot's security updates are switched off on GitHub | Low | CONFIRMED | OPEN, a setting for the owner | GitHub settings |
+
+Still open and unchanged: Q-13, Q-37, Q-39, Q-52, Q-53, Q-55, Q-57, Q-58, Q-73 and Q-74.
+
 # Findings: Quick Settings, 2026-12-29 (seventh full audit)
 
 After the motion and Material 3 pass, three fresh reviewers (logic, screens, security and CI) read the
