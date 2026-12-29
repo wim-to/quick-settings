@@ -2,8 +2,6 @@ package to.wim.quicksettings.ui.panel
 
 import android.Manifest
 import android.content.BroadcastReceiver
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -38,7 +36,10 @@ import to.wim.quicksettings.settings.SettingsController
 import to.wim.quicksettings.settings.Tracked
 import to.wim.quicksettings.system.AndroidRawSettings
 import to.wim.quicksettings.tile.TilePreferencesActivity
+import to.wim.quicksettings.ui.adbCommand
+import to.wim.quicksettings.ui.copyAdbCommand
 import to.wim.quicksettings.ui.main.MainActivity
+import to.wim.quicksettings.ui.onSecureGranted
 import to.wim.quicksettings.ui.theme.AppTheme
 
 /**
@@ -78,6 +79,10 @@ class PanelActivity : ComponentActivity() {
         // Read before the first frame, so the window never shows empty.
         refresh()
         lifecycleScope.launch { app.repository.defaults.drop(1).collect { refresh() } }
+        onSecureGranted {
+            refresh()
+            app.sync()
+        }
         setContent {
             AppTheme {
                 uiState.value?.let { state -> PanelScreen(state = state, actions = actions) }
@@ -137,8 +142,8 @@ class PanelActivity : ComponentActivity() {
                 changeInAndroid(app.controller.changes(group))
             },
             onAllowSystemSettings = ::openWriteSettings,
-            onCopyCommand = ::copyAdbCommand,
-            onOpenInstructions = {
+            onCopyCommand = { copyAdbCommand(this) },
+            onOpenPermissions = {
                 startActivity(MainActivity.permissionsIntent(this))
                 finish()
             },
@@ -170,7 +175,7 @@ class PanelActivity : ComponentActivity() {
                 hostnames = Hostnames.merge(defaults.hostnames, c.dnsHostname(), PrivateDnsSetting.hostnameOf(defaults.of(PrivateDnsSetting))),
                 savedHostnames = defaults.hostnames,
                 permissions = permissions,
-                adbCommand = adbCommand(),
+                adbCommand = adbCommand(this),
             )
     }
 
@@ -215,13 +220,6 @@ class PanelActivity : ComponentActivity() {
         }
     }
 
-    private fun adbCommand() = adbCommand(packageName)
-
-    private fun copyAdbCommand() {
-        getSystemService(ClipboardManager::class.java)
-            ?.setPrimaryClip(ClipData.newPlainText("adb", adbCommand()))
-    }
-
     companion object {
         private const val EXTRA_GROUP = "group"
 
@@ -238,8 +236,5 @@ class PanelActivity : ComponentActivity() {
 
         private fun groupOf(intent: Intent?): Group =
             Group.entries.firstOrNull { it.name == intent?.getStringExtra(EXTRA_GROUP) } ?: Group.Screen
-
-        /** The one-time command that grants WRITE_SECURE_SETTINGS. */
-        fun adbCommand(packageName: String) = "adb shell pm grant $packageName android.permission.WRITE_SECURE_SETTINGS"
     }
 }

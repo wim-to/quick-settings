@@ -2,8 +2,6 @@ package to.wim.quicksettings.ui.main
 
 import android.Manifest
 import android.app.StatusBarManager
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -14,7 +12,9 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -25,6 +25,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import to.wim.quicksettings.R
 import to.wim.quicksettings.quickSettingsApp
 import to.wim.quicksettings.settings.Catalog
 import to.wim.quicksettings.settings.Choice
@@ -32,11 +33,15 @@ import to.wim.quicksettings.settings.Group
 import to.wim.quicksettings.settings.Hostnames
 import to.wim.quicksettings.settings.PrivateDnsSetting
 import to.wim.quicksettings.settings.TileId
+import to.wim.quicksettings.settings.answeredWithoutAsking
 import to.wim.quicksettings.system.AndroidRawSettings
 import to.wim.quicksettings.tile.TileLook
 import to.wim.quicksettings.tile.serviceOf
+import to.wim.quicksettings.ui.adbCommand
+import to.wim.quicksettings.ui.copyAdbCommand
 import to.wim.quicksettings.ui.iconOf
 import to.wim.quicksettings.ui.labelOf
+import to.wim.quicksettings.ui.onSecureGranted
 import to.wim.quicksettings.ui.panel.PanelActivity
 import to.wim.quicksettings.ui.theme.AppTheme
 
@@ -52,15 +57,13 @@ class MainActivity : ComponentActivity() {
             override fun onChange(selfChange: Boolean) = refresh()
         }
 
+    /** When Android was last asked to show a question. */
+    private var askedAt = 0L
+
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             // Android stops asking after two refusals and answers "no" at once: go to Settings then.
-            if (!granted &&
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)
-            ) {
-                openNotificationSettings()
-            }
+            if (!granted && answeredWithoutAsking(askedAt, SystemClock.elapsedRealtime())) openNotificationSettings()
             refresh()
             quickSettingsApp.sync()
         }
@@ -72,6 +75,10 @@ class MainActivity : ComponentActivity() {
         refresh()
         val repository = quickSettingsApp.repository
         lifecycleScope.launch { repository.defaults.combine(repository.addedTiles) { _, _ -> }.collect { refresh() } }
+        onSecureGranted {
+            refresh()
+            quickSettingsApp.sync()
+        }
         setContent {
             AppTheme {
                 uiState.value?.let { state ->
@@ -90,7 +97,7 @@ class MainActivity : ComponentActivity() {
                                 onAllowSystemSettings = {
                                     open(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, "package:$packageName".toUri()))
                                 },
-                                onCopyCommand = ::copyAdbCommand,
+                                onCopyCommand = { copyAdbCommand(this) },
                                 onAllowNotifications = ::allowNotifications,
                                 onOpenPlatformTools = { open(Intent(Intent.ACTION_VIEW, PLATFORM_TOOLS.toUri())) },
                             ),
@@ -140,7 +147,7 @@ class MainActivity : ComponentActivity() {
                 hostnames = Hostnames.merge(defaults.hostnames, dnsHostname, PrivateDnsSetting.hostnameOf(defaults.of(PrivateDnsSetting))),
                 dnsHostname = dnsHostname,
                 currentIsDefault = Group.entries.filter { quickSettingsApp.controller.currentAsDefaults(it, defaults) == defaults }.toSet(),
-                adbCommand = PanelActivity.adbCommand(packageName),
+                adbCommand = adbCommand(this),
             )
     }
 
@@ -150,6 +157,7 @@ class MainActivity : ComponentActivity() {
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private fun requestTile(tile: TileId) {
+        val asked = SystemClock.elapsedRealtime()
         getSystemService(StatusBarManager::class.java)?.requestAddTileService(
             ComponentName(this, serviceOf(tile)),
             getString(labelOf(tile)),
@@ -160,6 +168,8 @@ class MainActivity : ComponentActivity() {
                 result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED
             ) {
                 quickSettingsApp.repository.setAdded(tile, true)
+            } else if (answeredWithoutAsking(asked, SystemClock.elapsedRealtime())) {
+                Toast.makeText(this, R.string.main_add_by_hand, Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -168,6 +178,7 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PERMISSION_GRANTED
         ) {
+            askedAt = SystemClock.elapsedRealtime()
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
             // Permission given but notifications switched off in Settings.
@@ -180,11 +191,6 @@ class MainActivity : ComponentActivity() {
 
     private fun open(intent: Intent) {
         runCatching { startActivity(intent) }
-    }
-
-    private fun copyAdbCommand() {
-        getSystemService(ClipboardManager::class.java)
-            ?.setPrimaryClip(ClipData.newPlainText("adb", PanelActivity.adbCommand(packageName)))
     }
 
     companion object {

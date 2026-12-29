@@ -65,7 +65,18 @@ object Catalog {
             alsoDefault = { v -> (v.toIntOrNull() ?: 0) > 0 },
         )
 
-    val AlwaysOn = secureToggle("always_on", Table.Secure, "doze_always_on", defaultOn = false, missing = false)
+    private const val KEY_ALWAYS_ON = "doze_always_on"
+
+    /** Android stores it only once someone touched the switch; until then the phone maker's choice counts. */
+    val AlwaysOn =
+        Toggle(
+            id = "always_on",
+            access = Access.Secure,
+            keys = listOf(Table.Secure to KEY_ALWAYS_ON),
+            defaultOn = false,
+            reader = { d -> d.bool(Table.Secure, KEY_ALWAYS_ON, missing = d.alwaysOnByDefault) },
+            writer = { d, on -> d.put(Table.Secure, KEY_ALWAYS_ON, on) },
+        )
 
     private const val KEY_TAP_GESTURE = "doze_tap_gesture"
     private const val KEY_DOUBLE_TAP = "double_tap_to_wake"
@@ -276,7 +287,8 @@ object Catalog {
                     if (mode != DALTONIZER_GRAYSCALE) {
                         d.memory.remember(MEMORY_CORRECTION, mode?.let { if (correcting) "$it" else "$it$CORRECTION_OFF" })
                     } else if (!correcting) {
-                        d.memory.remember(MEMORY_CORRECTION, null)
+                        // Switched off in Android meanwhile: it stays off, with the mode it had.
+                        d.memory.remember(MEMORY_CORRECTION, d.memory.recall(MEMORY_CORRECTION)?.let { it.removeSuffix(CORRECTION_OFF) + CORRECTION_OFF })
                     }
                     d.put(Table.Secure, KEY_DALTONIZER, DALTONIZER_GRAYSCALE)
                     d.put(Table.Secure, KEY_DALTONIZER_ON, true)
@@ -390,8 +402,10 @@ object Catalog {
             writer = { d, v -> ANIMATION_KEYS.forEach { d.put(Table.Global, it, v) } },
         )
 
-    /** Android stores which chargers keep the screen on as bits: AC 1, USB 2, wireless 4. */
+    /** Android stores which chargers keep the screen on as bits: AC 1, USB 2, wireless 4 and, since Android 13, a dock 8. */
     private const val STAY_AWAKE_ALL_CHARGERS = 7
+    private const val STAY_AWAKE_DOCK = 8
+    private const val SDK_DOCK = 33
     private const val KEY_STAY_AWAKE = "stay_on_while_plugged_in"
 
     /** The chargers that kept the screen on when it was last switched off here. */
@@ -410,7 +424,8 @@ object Catalog {
                     if (now != 0) d.memory.remember(MEMORY_CHARGERS, now.toString())
                     d.put(Table.Global, KEY_STAY_AWAKE, 0)
                 } else if (now == 0) {
-                    d.put(Table.Global, KEY_STAY_AWAKE, d.memory.recall(MEMORY_CHARGERS)?.toIntOrNull() ?: STAY_AWAKE_ALL_CHARGERS)
+                    val every = if (d.sdk >= SDK_DOCK) STAY_AWAKE_ALL_CHARGERS + STAY_AWAKE_DOCK else STAY_AWAKE_ALL_CHARGERS
+                    d.put(Table.Global, KEY_STAY_AWAKE, d.memory.recall(MEMORY_CHARGERS)?.toIntOrNull() ?: every)
                 }
             },
         )

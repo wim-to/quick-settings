@@ -9,7 +9,7 @@ data class TimeoutDuration(val amount: Int, val unit: Unit) {
             val seconds = timeoutMs.coerceAtLeast(0) / 1000
             return when {
                 seconds >= 3600 && seconds % 3600 == 0 -> TimeoutDuration(seconds / 3600, Unit.Hours)
-                seconds >= 60 -> TimeoutDuration(seconds / 60, Unit.Minutes)
+                seconds >= 60 && seconds % 60 == 0 -> TimeoutDuration(seconds / 60, Unit.Minutes)
                 else -> TimeoutDuration(seconds, Unit.Seconds)
             }
         }

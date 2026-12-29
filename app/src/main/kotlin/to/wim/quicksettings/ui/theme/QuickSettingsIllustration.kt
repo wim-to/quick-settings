@@ -4,6 +4,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -26,6 +28,9 @@ import androidx.compose.ui.unit.dp
 private const val ArtWidth = 280f
 private const val ArtHeight = 160f
 
+/** Any larger and it fills a phone in landscape. */
+private val ArtMaxWidth = 360.dp
+
 /**
  * The picture at the top of a page about a Quick Settings tile: the top of a phone with Android's
  * Quick Settings open, the brightness bar and four tiles. A tile with an icon in [tileIcons] is
@@ -47,7 +52,7 @@ fun QuickSettingsIllustration(
         shape = TileDefaults.GroupShape,
         color = TileDefaults.color,
     ) {
-        Canvas(Modifier.fillMaxWidth().aspectRatio(ArtWidth / ArtHeight)) {
+        Canvas(Modifier.wrapContentWidth().widthIn(max = ArtMaxWidth).fillMaxWidth().aspectRatio(ArtWidth / ArtHeight)) {
             val s = size.width / ArtWidth
             clipRect {
                 scale(s, pivot = Offset.Zero) {

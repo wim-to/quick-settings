@@ -72,53 +72,56 @@ object Notifications {
         return permitted && NotificationManagerCompat.from(context).areNotificationsEnabled()
     }
 
-    /** Shows exactly the notifications that match the current settings and defaults. */
+    /** What each group's notification says now. Posting the same again would bring back one the user swiped away. */
+    private val posted = mutableMapOf<Group, Any>()
+
+    /**
+     * Shows exactly the notifications that match the current settings and defaults. One that was
+     * swiped away stays away until its text changes.
+     */
     fun update(context: Context) {
         val app = context.quickSettingsApp
         NotificationManagerCompat.from(context).cancel(OLD_TIMEOUT_ID)
         Group.entries.forEach { group ->
             val changes = app.controller.notifiedChanges(group)
-            show(
-                context,
-                id(group),
-                if (changes.isEmpty()) {
-                    null
-                } else {
-                    build(
-                        context,
-                        group,
-                        changes,
-                        text = changes.joinToString(", ") { changeText(context.resources, it, app.controller.encoded(it)) },
-                    )
-                },
-            )
+            val manager = NotificationManagerCompat.from(context)
+            if (changes.isEmpty()) {
+                manager.cancel(id(group))
+                posted -= group
+                return@forEach
+            }
+            // Android drops what is posted without permission or to a channel that is off: post again once allowed.
+            if (!canPost(context) || manager.getNotificationChannel(channel(group))?.importance == NotificationManager.IMPORTANCE_NONE) {
+                posted -= group
+                return@forEach
+            }
+            val text = changes.joinToString(", ") { changeText(context.resources, it, app.controller.encoded(it)) }
+            val canReset = changes.any { AndroidRawSettings.permissions(context).allows(it.access) }
+            val now = listOf(text, canReset)
+            if (posted[group] != now && show(context, id(group), build(context, group, changes, text, canReset))) posted[group] = now
         }
     }
 
-    @SuppressLint("MissingPermission") // Checked in canPost(); SecurityException is caught too.
+    @SuppressLint("MissingPermission") // Checked in update(); SecurityException is caught too.
     private fun show(
         context: Context,
         id: Int,
-        notification: Notification?,
-    ) {
-        val manager = NotificationManagerCompat.from(context)
-        if (notification == null) {
-            manager.cancel(id)
-            return
-        }
-        if (!canPost(context)) return
+        notification: Notification,
+    ): Boolean =
         try {
-            manager.notify(id, notification)
+            NotificationManagerCompat.from(context).notify(id, notification)
+            true
         } catch (_: SecurityException) {
             // Permission revoked between the check and the call.
+            false
         }
-    }
 
     private fun build(
         context: Context,
         group: Group,
         changes: List<Tracked>,
         text: String,
+        canReset: Boolean,
     ): Notification {
         val openIntent =
             PendingIntent.getActivity(
@@ -158,7 +161,7 @@ object Notifications {
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(openIntent)
             // Without the permission it needs, Reset would do nothing.
-            .apply { if (changes.any { AndroidRawSettings.permissions(context).allows(it.access) }) addAction(reset) }
+            .apply { if (canReset) addAction(reset) }
             .setOngoing(true)
             .setSilent(true)
             .setOnlyAlertOnce(true)

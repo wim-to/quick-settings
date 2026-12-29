@@ -120,4 +120,6 @@
     <string name="preset_default">Standaard</string>
     <string name="section_expanded">Uitgevouwen</string>
     <string name="section_collapsed">Ingevouwen</string>
+    <string name="copied">Gekopieerd</string>
+    <string name="main_add_by_hand">Android vraagt niet meer om deze tegel toe te voegen. Open snelle instellingen, tik op het potlood en sleep hem erin.</string>
 </resources>

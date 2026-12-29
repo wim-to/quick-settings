@@ -15,6 +15,7 @@ import to.wim.quicksettings.settings.TileKind
 import to.wim.quicksettings.settings.TimeoutDuration
 import to.wim.quicksettings.settings.Toggle
 import to.wim.quicksettings.settings.Tracked
+import java.text.DecimalFormatSymbols
 
 /** The name of a setting, as in Android's own Settings. */
 @StringRes
@@ -183,9 +184,15 @@ private fun choiceText(
                 },
             )
         Catalog.Animations ->
-            if (value == Catalog.ANIMATIONS_OFF) resources.getString(R.string.value_off) else resources.getString(R.string.scale, value)
+            if (value == Catalog.ANIMATIONS_OFF) resources.getString(R.string.value_off) else resources.getString(R.string.scale, scaleText(resources, value))
         else -> value.orEmpty()
     }
+
+/** "0.5", or "0,5" where the language writes it so. */
+private fun scaleText(
+    resources: Resources,
+    value: String?,
+): String = value.orEmpty().replace('.', DecimalFormatSymbols.getInstance(resources.configuration.locales[0]).decimalSeparator)
 
 /** "Always-on display: On", for notifications and screen readers. */
 fun changeText(

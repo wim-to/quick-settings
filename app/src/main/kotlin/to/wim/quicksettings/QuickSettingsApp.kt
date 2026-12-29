@@ -19,13 +19,14 @@ import to.wim.quicksettings.settings.Device
 import to.wim.quicksettings.settings.SettingsController
 import to.wim.quicksettings.system.AndroidAudio
 import to.wim.quicksettings.system.AndroidRawSettings
+import to.wim.quicksettings.system.alwaysOnByDefault
 import to.wim.quicksettings.system.landscapeByNature
 
 class QuickSettingsApp : Application() {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val repository: SettingsRepository by lazy { SettingsRepository(this, scope) }
     val audio: AndroidAudio by lazy { AndroidAudio(this) }
-    private val device by lazy { Device(AndroidRawSettings(this), audio, repository.memory, Build.VERSION.SDK_INT) { landscapeByNature(this) } }
+    private val device by lazy { Device(AndroidRawSettings(this), audio, repository.memory, Build.VERSION.SDK_INT, alwaysOnByDefault()) { landscapeByNature(this) } }
     val controller: SettingsController by lazy {
         SettingsController(
             device,

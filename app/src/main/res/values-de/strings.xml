@@ -42,7 +42,7 @@
     <string name="main_permission_system">Systemeinstellungen ändern</string>
     <string name="main_permission_system_text">Für Helligkeit, Bildschirm-Timeout, Drehung und Vibration bei Berührung</string>
     <string name="main_permission_notifications">Benachrichtigungen</string>
-    <string name="main_permission_notifications_text">Zeigt eine geänderte Einstellung, mit einer Taste zum Zurücksetzen</string>
+    <string name="main_permission_notifications_text">Zeigt eine geänderte Einstellung, mit einer Schaltfläche zum Zurücksetzen</string>
     <string name="main_permission_secure">Sichere Einstellungen schreiben</string>
     <string name="main_permission_secure_text">Für Always-on-Display, Tippen zum Aktivieren, Farben, Pop-up-Benachrichtigungen, Entwickleroptionen und privates DNS</string>
     <string name="main_granted">Erlaubt</string>
@@ -120,4 +120,6 @@
     <string name="preset_default">Standard</string>
     <string name="section_expanded">Ausgeklappt</string>
     <string name="section_collapsed">Eingeklappt</string>
+    <string name="copied">Kopiert</string>
+    <string name="main_add_by_hand">Android fragt nicht mehr, ob du diese Kachel hinzufügen willst. Öffne die Schnelleinstellungen, tippe auf den Stift und zieh sie hinein.</string>
 </resources>

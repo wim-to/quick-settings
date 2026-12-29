@@ -2,6 +2,23 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-29: Seventh full audit
+
+- **A notification that was swiped away stays away** until its text changes. The app used to post the
+  same text again at every change, which brought it back.
+- **Always-on display nobody ever touched is read as the phone maker set it,** from Android's own
+  configuration (by name; not public). Without that value it counts as off, as before.
+- **The one-time command is noticed while the app is open:** Android doesn't tell an app about it, so
+  a screen that is in view looks once a second until the permission is there.
+- **An answer within 0.4 seconds came from Android, not from a person.** Android stops asking after a
+  few refusals. Only then the app says how to add a tile by hand, or opens the notification settings.
+- **Rows that need a missing permission look disabled as a whole,** not only their switch.
+- **GitHub Actions are pinned to a commit,** Dependabot waits a week before it offers a new version,
+  the release builds without a cache, and it stops when the APK has another certificate than the
+  earlier releases.
+- **Not done:** guarding the long-press activity of the tiles with a permission. It could break the long
+  press on some phones, and the activity only opens a settings page.
+
 ## 2026-12-29: Motion and Material 3 Expressive pass (clauder issue 141)
 
 - **Pages change with Material's shared axis** (`ui/theme/Motion.kt`), and the back gesture drags the

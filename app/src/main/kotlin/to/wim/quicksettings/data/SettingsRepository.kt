@@ -11,12 +11,14 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -43,7 +45,12 @@ private val ADDED_TILES = stringSetPreferencesKey("added_tiles")
 private const val MEMORY_PREFIX = "before."
 
 private fun Flow<Preferences>.ignoringReadErrors(): Flow<Preferences> =
-    catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+    // A read that fails once must not end the flow: the app would keep showing its own defaults.
+    retryWhen { cause, attempt -> (cause is IOException && attempt < READ_RETRIES).also { if (it) delay(READ_RETRY_MS) } }
+        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+
+private const val READ_RETRIES = 3
+private const val READ_RETRY_MS = 100L
 
 /**
  * DataStore behind [Defaults] and the added tiles. Both are kept as [StateFlow]s so tiles,

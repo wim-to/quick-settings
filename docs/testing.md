@@ -120,7 +120,7 @@ these checks are about how it looks on your own phone:
       last one can't be switched off); "Use current" takes every value as it is now. The tune
       button in a popup opens the same sheet in the app.
 - [ ] **Back gesture**: on Permissions or Instructions, drag slowly from the edge: the page shrinks with
-      the main screen behind it; let go early and it returns. In a setting's sheet opened from a
+      the main screen behind it; let go early and it slides back without a jump. In a setting's sheet opened from a
       popup's sheet, Back returns to the popup's sheet.
 - [ ] **Brightness**: drag the slider while auto brightness is on: auto switches off and the
       level follows the slider. The X brings auto back.
@@ -129,7 +129,9 @@ these checks are about how it looks on your own phone:
 - [ ] **Private DNS**: the tile switches hostname ↔ Automatic. In the Network popup, add a
       hostname, pick it, and remove a hostname that isn't in use.
 - [ ] **Notifications**: a popup shows one while a setting that notifies differs; its Reset
-      button puts those back.
+      button puts those back. Swipe it away: it stays away until something else changes.
+- [ ] **One-time command**: keep Permissions or a popup open while you run it: the screen follows
+      within a second.
 - [ ] **Shortcuts**: touch and hold the app icon; Screen, Color, Sound and Network each open
       their popup (no Developer). A shortcut on the home screen or set as Quick Tap does the same.
 - [ ] **Changes made elsewhere** (Android's Settings) show up in the tile, popup and notifications.

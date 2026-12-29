@@ -58,6 +58,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -78,6 +79,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import to.wim.quicksettings.R
 import to.wim.quicksettings.settings.Choice
 import to.wim.quicksettings.settings.Defaults
@@ -109,6 +111,7 @@ import to.wim.quicksettings.ui.theme.TileRow
 import to.wim.quicksettings.ui.theme.animateColor
 import to.wim.quicksettings.ui.theme.iconSwap
 import to.wim.quicksettings.ui.theme.sharedAxis
+import to.wim.quicksettings.ui.theme.sidePadding
 import to.wim.quicksettings.ui.titleOf
 import to.wim.quicksettings.ui.valueText
 
@@ -212,12 +215,18 @@ fun MainScreen(
         setUpKey = null
         setUpFrom = null
     }
+    val scope = rememberCoroutineScope()
     SetUp.parse(setUpKey)?.let { open ->
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        // Done slides the sheet away, like a swipe or a tap beside it.
+        val done: () -> Unit = {
+            scope.launch { sheetState.hide() }.invokeOnCompletion { if (!sheetState.isVisible) closeSheet() }
+        }
         // The sheet takes the page's tone, so its tiles stand out like they do on a page.
         // Opened in full: half open, Done sat under the edge of the screen.
         ModalBottomSheet(
             onDismissRequest = closeSheet,
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            sheetState = sheetState,
             containerColor = MaterialTheme.colorScheme.surface,
             properties = ModalBottomSheetProperties(shouldDismissOnBackPress = setUpFrom == null),
         ) {
@@ -242,9 +251,9 @@ fun MainScreen(
                                 setUpFrom = setUp.key
                                 setUpKey = it.key
                             },
-                            onDone = closeSheet,
+                            onDone = done,
                         )
-                    is SetUp.Setting -> SettingSheet(setUp.setting, state, actions, onBack = backToPopup.takeIf { fromPopup }, onDone = closeSheet)
+                    is SetUp.Setting -> SettingSheet(setUp.setting, state, actions, onBack = backToPopup.takeIf { fromPopup }, onDone = done)
                     SetUp.Permissions -> Unit // A page, never a sheet.
                 }
             }
@@ -298,6 +307,7 @@ private fun HomeScaffold(
             // The tiles scroll on behind the navigation bar.
             Modifier
                 .padding(top = padding.calculateTopPadding())
+                .sidePadding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = padding.calculateBottomPadding())
                 .fillMaxWidth()
@@ -323,7 +333,7 @@ private fun HomeMenu(
                 onClick = { onOpenPage(Page.Permissions) },
                 text = { Text(stringResource(R.string.main_section_permissions)) },
                 shape = MenuDefaults.leadingItemShape,
-                leadingIcon = { Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null) },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_key), contentDescription = null) },
             )
             DropdownMenuItem(
                 onClick = { onOpenPage(Page.Instructions) },
@@ -441,7 +451,7 @@ private fun RegularTile(
             Text(
                 stringResource(labelOf(card.tile)),
                 style = MaterialTheme.typography.titleSmall,
-                maxLines = 2,
+                maxLines = if (largeText()) 4 else 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(end = 12.dp),
             )
@@ -470,7 +480,8 @@ private fun TileSurface(
                 .clip(AppShapes.Item)
                 .then(
                     if (onOpen != null) Modifier.clickable(onClickLabel = openLabel, role = Role.Button, onClick = onOpen) else Modifier,
-                ).semantics { stateDescription = listOfNotNull(card.subtitle, addedText).joinToString(", ") },
+                    // Merged also without a click, so a screen reader says the name with its state.
+                ).semantics(mergeDescendants = true) { stateDescription = listOfNotNull(card.subtitle, addedText).joinToString(", ") },
     ) { content() }
 }
 
@@ -652,6 +663,7 @@ private fun SheetButtons(
     FlowRow(
         Modifier.fillMaxWidth().padding(start = TileDefaults.Margin, end = TileDefaults.Margin, top = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         start?.invoke()
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {

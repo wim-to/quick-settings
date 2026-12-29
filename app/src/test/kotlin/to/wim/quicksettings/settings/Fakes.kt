@@ -79,7 +79,8 @@ fun device(
     audio: FakeAudio = FakeAudio(),
     sdk: Int = 36,
     landscapeByNature: Boolean = false,
+    alwaysOnByDefault: Boolean = false,
 ): Pair<Device, FakeRaw> {
     val raw = FakeRaw(*values)
-    return Device(raw, audio, FakeMemory(), sdk) { landscapeByNature } to raw
+    return Device(raw, audio, FakeMemory(), sdk, alwaysOnByDefault) { landscapeByNature } to raw
 }

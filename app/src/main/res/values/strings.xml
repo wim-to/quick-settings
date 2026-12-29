@@ -120,4 +120,6 @@
     <string name="preset_default">Default</string>
     <string name="section_expanded">Expanded</string>
     <string name="section_collapsed">Collapsed</string>
+    <string name="copied">Copied</string>
+    <string name="main_add_by_hand">Android no longer asks to add this tile. Open Quick Settings, tap the pencil and drag it in.</string>
 </resources>

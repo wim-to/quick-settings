@@ -3,11 +3,14 @@ package to.wim.quicksettings.ui.theme
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.SeekableTransitionState
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -32,6 +35,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -56,11 +61,15 @@ fun <T : Enum<T>> Pages(
     val kept = rememberSaveableStateHolder()
     val scope = rememberCoroutineScope()
     var dragging by remember { mutableStateOf(false) }
+    // Putting the page back after a gesture that was let go early.
+    val settling = remember { mutableStateOf<Job?>(null) }
     LaunchedEffect(page) {
+        settling.value?.cancel()
         pages.animateTo(page)
         dragging = false
     }
     PredictiveBackHandler(enabled = page != home) { gesture ->
+        settling.value?.cancel()
         try {
             gesture.collect {
                 dragging = true
@@ -68,10 +77,15 @@ fun <T : Enum<T>> Pages(
             }
             onBack()
         } catch (cancelled: CancellationException) {
-            scope.launch {
-                pages.animateTo(page)
-                dragging = false
-            }
+            // Run the drag backwards. Animating to the page itself would bring it in as a new one, over the old.
+            settling.value =
+                scope.launch {
+                    coroutineScope {
+                        animate(pages.fraction, 0f) { fraction, _ -> launch { pages.seekTo(fraction.coerceIn(0f, 1f), home) } }
+                    }
+                    pages.snapTo(page)
+                    dragging = false
+                }
             throw cancelled
         }
     }
@@ -79,14 +93,18 @@ fun <T : Enum<T>> Pages(
         modifier = modifier,
         transitionSpec = { if (dragging) dragBack() else sharedAxis(forward = targetState > initialState) },
     ) { shown ->
-        val scrim = MaterialTheme.colorScheme.scrim.copy(alpha = ScrimAlpha)
+        val scrim = MaterialTheme.colorScheme.scrim
+        // Lifts together with the fade of the page that leaves.
+        val dim by transition.animateFloat({ tween(FadeOutMillis, delayMillis = FadeInMillis) }, label = "scrim") {
+            if (it == EnterExitState.Visible) 0f else ScrimAlpha
+        }
         val look =
             when {
                 !dragging -> Modifier
                 // The pages have the same colour: the scrim keeps them apart.
                 shown == home -> Modifier.drawWithContent {
                     drawContent()
-                    drawRect(scrim)
+                    drawRect(scrim, alpha = dim)
                 }
                 else -> Modifier.clip(MaterialTheme.shapes.extraLarge)
             }

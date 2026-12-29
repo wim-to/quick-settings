@@ -1,12 +1,15 @@
 package to.wim.quicksettings.system
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.ContentResolver
 import android.content.Context
 import android.content.pm.PackageManager
+import android.content.res.Resources
 import android.hardware.display.DisplayManager
 import android.media.AudioManager
 import android.net.Uri
+import android.os.Process
 import android.os.VibratorManager
 import android.provider.Settings
 import android.util.Log
@@ -36,6 +39,22 @@ fun landscapeByNature(context: Context): Boolean =
         val turned = rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270
         (bounds.width() > bounds.height()) != turned
     }.getOrDefault(false)
+
+/** The phone maker's choice for always-on display, from Android's own configuration (AmbientDisplayConfiguration reads the same two). */
+@SuppressLint("DiscouragedApi") // Not public, so it can only be found by name.
+fun alwaysOnByDefault(): Boolean =
+    runCatching {
+        val android = Resources.getSystem()
+        listOf("config_dozeAlwaysOnEnabled", "config_dozeAlwaysOnDisplayAvailable").all { name ->
+            val id = android.getIdentifier(name, "bool", "android")
+            id != 0 && android.getBoolean(id)
+        }
+    }.getOrDefault(false)
+
+/** This Android user's number: 0 for the phone's first one. */
+fun userNumber(): Int = Process.myUid() / UIDS_PER_USER
+
+private const val UIDS_PER_USER = 100_000
 
 /**
  * [RawSettings] backed by Settings.System, Settings.Secure and Settings.Global. System needs

@@ -1,3 +1,20 @@
+# Seventh full audit of Quick Settings, 2026-12-29
+
+The first round after the motion and Material 3 pass.
+
+| Severity | Found | Fixed | Open |
+| --- | --- | --- | --- |
+| Critical | 0 | 0 | 0 |
+| High | 0 | 0 | 0 |
+| Medium | 9 | 9 | 0 |
+| Low | 7 | 4 | 2, and 1 won't fix |
+
+Small points that belong together share a line in `findings.md` (Q-59 to Q-74).
+
+Scanners: gitleaks on the full history found nothing; OSV-Scanner found nothing in what the app ships.
+
+Residual risk: the new screens were drawn on a computer and the app ran on an emulator, not on a phone.
+
 # Sixth full audit of Quick Settings, 2026-12-23
 
 The second round in a row without anything Critical or High, so the rounds stop here.
