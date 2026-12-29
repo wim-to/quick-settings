@@ -213,6 +213,11 @@ adb shell input swipe 1200 800 1200 250 300; sleep 1
 check_text landscape-done "Done"
 rotate 0
 check_text portrait-keeps-sheet "In the popup"
+# A setting's sheet opened from here returns to this one, not to the main screen.
+check_tap setting-sheet "Set up Rotation"
+check_text setting-opens "Notification while changed"
+back
+check_text back-to-popup-sheet "In the popup"
 check_tap row-off "Tap to wake" --contains
 check_tap sheet-done "Done"
 check_text row-gone-from-tile "Always-on display, Rotation"

@@ -46,7 +46,8 @@ screen with `uiautomator` (`scripts/emulator_ui.py`, tested in `scripts/tests/`)
 - **pages**: the banner's Open button leads to Permissions, which keeps its page when the phone
   turns to landscape and back; ⋮ opens Instructions; Back and the back gesture return home;
 - **popup**: the Screen tile opens its popup (with the cards asking for the permissions), its tune
-  button opens the set-up sheet (which survives rotation), and switching a row off there removes
+  button opens the set-up sheet (which survives rotation), a setting's sheet opened from there
+  returns to it with Back, and switching a row off there removes
   it from the wide tile; it is switched back on afterwards;
 - **granted**: the permissions are granted the way the app's instructions say (adb; the system
   one with `appops`), the banner goes away and Permissions shows "Allowed";
@@ -118,6 +119,9 @@ these checks are about how it looks on your own phone:
       and its notification. A wide tile's tune button chooses the popup's rows (the
       last one can't be switched off); "Use current" takes every value as it is now. The tune
       button in a popup opens the same sheet in the app.
+- [ ] **Back gesture**: on Permissions or Instructions, drag slowly from the edge: the page shrinks with
+      the main screen behind it; let go early and it returns. In a setting's sheet opened from a
+      popup's sheet, Back returns to the popup's sheet.
 - [ ] **Brightness**: drag the slider while auto brightness is on: auto switches off and the
       level follows the slider. The X brings auto back.
 - [ ] **Single tiles**: each switches its setting; Rotation, Ringer and Animations step through

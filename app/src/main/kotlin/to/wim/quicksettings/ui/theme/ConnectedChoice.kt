@@ -99,9 +99,10 @@ fun <T> ConnectedChoice(
                         if (!iconOnly) Spacer(Modifier.size(ToggleButtonDefaults.IconSpacing))
                     }
                     if (!iconOnly) {
-                        // Two lines when the text is large. A single word can't break, so it shrinks to fit.
+                        // Two lines when the text is large. A single word or a short value ("30 min") stays on
+                        // one line and shrinks to fit.
                         val style = labelStyle(option)
-                        val oneWord = ' ' !in text
+                        val oneWord = ' ' !in text || text.length <= ShortValue
                         Text(
                             text,
                             style = style,
@@ -122,6 +123,9 @@ private val NarrowButtonWidth = 120.dp
 
 /** How far a word may shrink to fit, at normal text size: large text shrinks no smaller than this either. */
 private val SmallestLabel = 10.sp
+
+/** Up to this many characters a value with a space in it counts as one word. */
+private const val ShortValue = 7
 
 /** The outer ends round, the inner ends small, as the connected group's shapes do. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

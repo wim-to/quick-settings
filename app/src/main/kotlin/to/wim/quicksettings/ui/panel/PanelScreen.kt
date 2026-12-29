@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -46,8 +47,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -80,6 +83,7 @@ import to.wim.quicksettings.ui.theme.ConnectedChoice
 import to.wim.quicksettings.ui.theme.IconTooltip
 import to.wim.quicksettings.ui.theme.SettingSwitch
 import to.wim.quicksettings.ui.theme.TileDefaults
+import to.wim.quicksettings.ui.theme.animateColor
 import to.wim.quicksettings.ui.theme.tilePosition
 import to.wim.quicksettings.ui.titleOf
 import to.wim.quicksettings.ui.valueText
@@ -160,36 +164,54 @@ fun PanelScreen(
         shape = DialogShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
-        Column(
-            Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
-        ) {
-            Header(state.group, actions)
-            Spacer(Modifier.height(16.dp))
-
-            SetupCards(state, actions)
-
-            val rows: List<RowContent> = liveRows(state, actions) { addingHostname = true }
-            Column(verticalArrangement = Arrangement.spacedBy(TileDefaults.Gap)) {
-                rows.forEachIndexed { index, row -> row(TileDefaults.shape(tilePosition(index, rows.size))) }
-            }
-
-            // Wraps when the text is large, so Done never falls off the edge.
-            FlowRow(
-                Modifier.fillMaxWidth().padding(top = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                OutlinedButton(onClick = actions.onOpenSettings, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.panel_settings)) }
-                FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-                    TextButton(onClick = actions.onReset, shapes = ButtonDefaults.shapes(), enabled = state.hasChanges) { Text(stringResource(R.string.panel_reset)) }
-                    Button(onClick = actions.onDone, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.panel_done)) }
+        BoxWithConstraints {
+            // Only the rows scroll, so the title and Done stay in view. A very low window (split
+            // screen) has no room for that: there everything scrolls.
+            val pinned = maxHeight >= PinnedMinHeight * LocalDensity.current.fontScale
+            val scroll = rememberScrollState()
+            Column(Modifier.then(if (pinned) Modifier else Modifier.verticalScroll(scroll)).padding(16.dp)) {
+                Header(state.group, actions)
+                Spacer(Modifier.height(16.dp))
+                Column(
+                    if (pinned) {
+                        Modifier.weight(1f, fill = false).clip(TileDefaults.GroupShape).verticalScroll(scroll)
+                    } else {
+                        Modifier
+                    },
+                ) {
+                    SetupCards(state, actions)
+                    val rows: List<RowContent> = liveRows(state, actions) { addingHostname = true }
+                    Column(verticalArrangement = Arrangement.spacedBy(TileDefaults.Gap)) {
+                        rows.forEachIndexed { index, row -> row(TileDefaults.shape(tilePosition(index, rows.size))) }
+                    }
                 }
+                Buttons(state, actions)
             }
         }
     }
     if (addingHostname) {
         HostnameDialog(onAdd = actions.onAddHostname, onDismiss = { addingHostname = false })
+    }
+}
+
+/** Below this height (at normal text size) the title and buttons leave too little room for the rows. */
+private val PinnedMinHeight = 300.dp
+
+@Composable
+private fun Buttons(
+    state: PanelUiState,
+    actions: PanelActions,
+) {
+    // Wraps when the text is large, so Done never falls off the edge.
+    FlowRow(
+        Modifier.fillMaxWidth().padding(top = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        OutlinedButton(onClick = actions.onOpenSettings, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.panel_settings)) }
+        FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+            TextButton(onClick = actions.onReset, shapes = ButtonDefaults.shapes(), enabled = state.hasChanges) { Text(stringResource(R.string.panel_reset)) }
+            Button(onClick = actions.onDone, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.panel_done)) }
+        }
     }
 }
 
@@ -378,7 +400,9 @@ private fun RowSurface(
     shape: Shape,
     content: @Composable () -> Unit,
 ) {
-    val (container, onContainer) = rowColors(highlighted)
+    val (target, onTarget) = rowColors(highlighted)
+    val container by animateColor(target)
+    val onContainer by animateColor(onTarget)
     Surface(shape = shape, color = container, contentColor = onContainer, modifier = Modifier.fillMaxWidth()) { content() }
 }
 
@@ -411,11 +435,20 @@ private fun BrightnessRow(
                     )
                 }
                 if (manual) {
-                    FilledTonalIconButton(onClick = { actions.onSelect(Catalog.BrightnessMode, Catalog.BRIGHTNESS_AUTO) }, enabled = enabled) {
-                        Icon(
-                            painterResource(R.drawable.ic_close),
-                            contentDescription = stringResource(R.string.brightness_reset),
-                        )
+                    IconTooltip(stringResource(R.string.brightness_reset)) {
+                        FilledTonalIconButton(
+                            onClick = { actions.onSelect(Catalog.BrightnessMode, Catalog.BRIGHTNESS_AUTO) },
+                            enabled = enabled,
+                            shapes = IconButtonDefaults.shapes(),
+                            // Like the unchosen buttons: the tonal fill disappears in a highlighted row.
+                            colors =
+                                IconButtonDefaults.filledTonalIconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.surface,
+                                    contentColor = MaterialTheme.colorScheme.onSurface,
+                                ),
+                        ) {
+                            Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.brightness_reset))
+                        }
                     }
                 }
             }
@@ -507,7 +540,8 @@ private fun ChoiceRow(
                 onSelect = { if (it != null) onSelect(it) },
                 label = { valueText(resources, choice, it, short = true) },
                 enabled = enabled,
-                modifier = Modifier.padding(start = 40.dp, top = 8.dp),
+                // Lined up with the name, unless the text is large: then a word needs the width.
+                modifier = Modifier.padding(start = if (LocalDensity.current.fontScale >= 1.3f) 0.dp else 40.dp, top = 8.dp),
                 // The tonal fill of the settings pages hardly shows on a popup's rows.
                 unchosenColor = MaterialTheme.colorScheme.surface,
                 unchosenContentColor = MaterialTheme.colorScheme.onSurface,
@@ -590,9 +624,10 @@ private fun ActionRow(
                     .fillMaxWidth()
                     .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
                     .heightIn(min = 56.dp)
-                    .padding(horizontal = 16.dp),
+                    .padding(start = 14.dp, end = 16.dp),
         ) {
-            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.padding(start = 2.dp, end = 18.dp))
+            // Lined up with the radio buttons and names above it.
+            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.padding(end = 10.dp))
             Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 8.dp))
         }
     }

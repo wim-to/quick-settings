@@ -2,6 +2,23 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-29: Motion and Material 3 Expressive pass (clauder issue 141)
+
+- **Pages change with Material's shared axis** (`ui/theme/Motion.kt`), and the back gesture drags the
+  page along, with the main page behind it. Before, pages swapped at once. No navigation library:
+  three pages don't need one.
+- **A popup's sheet and a setting's sheet change inside one sheet.** Opened from the popup's sheet,
+  a setting's sheet has a Back button, and Back returns to the popup's sheet instead of closing both.
+- **Tiles and rows fade to their new color** and plus turns into a check, in the theme's motion.
+- **The popup's title and buttons stay in view**; only the rows scroll. On a small screen or with
+  large text, Reset and Done used to sit under the edge. A very low window still scrolls as a whole.
+- **Not done:** rows that slide open in a popup (Warmth, Intensity). The popup's window is as tall as
+  its content, so Android would resize the window on every frame; earlier animations there were
+  taken out because they flickered on the owner's phone.
+- **The overflow menu is Material 3 Expressive's** (`DropdownMenuPopup`), with an icon per page, on
+  `surfaceContainerHigh`: its own tone hardly stood out in the dark theme.
+- "Remove animations" in Android, and this app's own Animations setting, switch all of this off.
+
 ## 2026-12-23: What counts as normal after the first start (sixth full audit)
 
 - **Debugging and Night Light are no longer taken over as normal.** "On" at the first start is often
