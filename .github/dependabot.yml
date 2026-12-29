@@ -9,6 +9,9 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    # A hijacked release is usually found within days; security updates don't wait.
+    cooldown:
+      default-days: 7
     groups:
       gradle-minor-and-patch:
         update-types: [minor, patch]
@@ -21,6 +24,9 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    # A hijacked release is usually found within days; security updates don't wait.
+    cooldown:
+      default-days: 7
     groups:
       actions-minor-and-patch:
         update-types: [minor, patch]

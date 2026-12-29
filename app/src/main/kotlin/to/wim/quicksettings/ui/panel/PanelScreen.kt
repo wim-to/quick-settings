@@ -1,6 +1,7 @@
 package to.wim.quicksettings.ui.panel
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,9 +19,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -48,6 +51,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
@@ -65,6 +71,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import to.wim.quicksettings.R
 import to.wim.quicksettings.settings.Access
 import to.wim.quicksettings.settings.Catalog
@@ -129,8 +136,8 @@ class PanelActions(
     val onReset: () -> Unit = {},
     val onAllowSystemSettings: () -> Unit = {},
     val onCopyCommand: () -> Unit = {},
-    /** The main screen's page that explains the command step by step. */
-    val onOpenInstructions: () -> Unit = {},
+    /** The main screen's Permissions page, which explains the command step by step. */
+    val onOpenPermissions: () -> Unit = {},
     val onOpenSettings: () -> Unit = {},
     val onDone: () -> Unit = {},
 )
@@ -174,14 +181,15 @@ fun PanelScreen(
                 Spacer(Modifier.height(16.dp))
                 Column(
                     if (pinned) {
-                        Modifier.weight(1f, fill = false).clip(TileDefaults.GroupShape).verticalScroll(scroll)
+                        Modifier.weight(1f, fill = false).moreRows(scroll).verticalScroll(scroll)
                     } else {
                         Modifier
                     },
                 ) {
                     SetupCards(state, actions)
                     val rows: List<RowContent> = liveRows(state, actions) { addingHostname = true }
-                    Column(verticalArrangement = Arrangement.spacedBy(TileDefaults.Gap)) {
+                    val radios = state.rows.any { it.row.setting == PrivateDnsSetting }
+                    Column(if (radios) Modifier.selectableGroup() else Modifier, verticalArrangement = Arrangement.spacedBy(TileDefaults.Gap)) {
                         rows.forEachIndexed { index, row -> row(TileDefaults.shape(tilePosition(index, rows.size))) }
                     }
                 }
@@ -191,6 +199,23 @@ fun PanelScreen(
     }
     if (addingHostname) {
         HostnameDialog(onAdd = actions.onAddHostname, onDismiss = { addingHostname = false })
+    }
+}
+
+/**
+ * The rows as one rounded group. Where more rows are scrolled out of view the edge is straight
+ * with a line, so a cut-off list doesn't look complete.
+ */
+@Composable
+private fun Modifier.moreRows(scroll: ScrollState): Modifier {
+    val line = MaterialTheme.colorScheme.outlineVariant
+    val top = if (scroll.canScrollBackward) 0.dp else TileDefaults.OuterCorner
+    val bottom = if (scroll.canScrollForward) 0.dp else TileDefaults.OuterCorner
+    return clip(RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)).drawWithContent {
+        drawContent()
+        val thick = 1.dp.toPx()
+        if (scroll.canScrollBackward) drawRect(line, size = Size(size.width, thick))
+        if (scroll.canScrollForward) drawRect(line, topLeft = Offset(0f, size.height - thick), size = Size(size.width, thick))
     }
 }
 
@@ -206,9 +231,10 @@ private fun Buttons(
     FlowRow(
         Modifier.fillMaxWidth().padding(top = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         OutlinedButton(onClick = actions.onOpenSettings, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.panel_settings)) }
-        FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+        FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(onClick = actions.onReset, shapes = ButtonDefaults.shapes(), enabled = state.hasChanges) { Text(stringResource(R.string.panel_reset)) }
             Button(onClick = actions.onDone, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.panel_done)) }
         }
@@ -226,6 +252,9 @@ private fun Header(
             text = title,
             style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
+            // One long word in some languages: with large text it shrinks instead of breaking.
+            autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = MaterialTheme.typography.titleLarge.fontSize),
+            maxLines = 1,
             modifier = Modifier.padding(horizontal = 48.dp).semantics { heading() },
         )
         IconTooltip(stringResource(R.string.main_set_up, title), modifier = Modifier.align(Alignment.CenterEnd)) {
@@ -257,7 +286,7 @@ private fun SetupCards(
             command = state.adbCommand,
             button = stringResource(R.string.setup_secure_button),
             onClick = actions.onCopyCommand,
-            onOpenInstructions = actions.onOpenInstructions,
+            onOpenPermissions = actions.onOpenPermissions,
         )
     }
 }
@@ -394,16 +423,21 @@ private fun LevelSlider(
     )
 }
 
+/** Material's opacity for the content of something that can't be used. */
+private const val DISABLED_ALPHA = 0.38f
+
+/** One row's background. Without its permission the whole row looks disabled, not only its switch. */
 @Composable
 private fun RowSurface(
     highlighted: Boolean,
+    enabled: Boolean,
     shape: Shape,
     content: @Composable () -> Unit,
 ) {
     val (target, onTarget) = rowColors(highlighted)
     val container by animateColor(target)
     val onContainer by animateColor(onTarget)
-    Surface(shape = shape, color = container, contentColor = onContainer, modifier = Modifier.fillMaxWidth()) { content() }
+    Surface(shape = shape, color = container, contentColor = if (enabled) onContainer else onContainer.copy(alpha = DISABLED_ALPHA), modifier = Modifier.fillMaxWidth()) { content() }
 }
 
 @Composable
@@ -415,7 +449,7 @@ private fun BrightnessRow(
 ) {
     val manual = rs.value == Catalog.BRIGHTNESS_MANUAL
     val position = rs.levelPosition ?: 0f
-    RowSurface(rs.changed, shape) {
+    RowSurface(rs.changed, enabled, shape) {
         Column(Modifier.padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 48.dp)) {
                 Icon(
@@ -470,7 +504,7 @@ private fun ToggleRow(
     levelPosition: Float? = null,
     levelEnabled: Boolean = false,
 ) {
-    RowSurface(highlighted, shape) {
+    RowSurface(highlighted, enabled, shape) {
         Column {
             SwitchContent(iconOf(setting), stringResource(titleOf(setting)), checked, enabled, onCheckedChange)
             if (level != null) {
@@ -522,7 +556,7 @@ private fun ChoiceRow(
     onSelect: (String) -> Unit,
 ) {
     val resources = LocalResources.current
-    RowSurface(highlighted, shape) {
+    RowSurface(highlighted, enabled, shape) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 24.dp)) {
                 Icon(painterResource(iconOf(choice)), contentDescription = null)
@@ -559,7 +593,7 @@ private fun LevelRow(
     shape: Shape,
     actions: PanelActions,
 ) {
-    RowSurface(highlighted = false, shape = shape) {
+    RowSurface(highlighted = false, enabled = enabled, shape = shape) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(start = 16.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
@@ -584,7 +618,7 @@ private fun RadioRow(
     onClick: () -> Unit,
     onRemove: (() -> Unit)? = null,
 ) {
-    RowSurface(highlighted, shape) {
+    RowSurface(highlighted, enabled, shape) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier =
@@ -616,7 +650,7 @@ private fun ActionRow(
     shape: Shape,
     onClick: () -> Unit,
 ) {
-    RowSurface(highlighted = false, shape = shape) {
+    RowSurface(highlighted = false, enabled = enabled, shape = shape) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier =
@@ -674,7 +708,7 @@ private fun SetupCard(
     button: String,
     onClick: () -> Unit,
     command: String? = null,
-    onOpenInstructions: (() -> Unit)? = null,
+    onOpenPermissions: (() -> Unit)? = null,
 ) {
     Surface(
         shape = AppShapes.Group,
@@ -694,8 +728,8 @@ private fun SetupCard(
                 )
             }
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-                if (onOpenInstructions != null) {
-                    TextButton(onClick = onOpenInstructions, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.main_section_instructions)) }
+                if (onOpenPermissions != null) {
+                    TextButton(onClick = onOpenPermissions, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.main_section_permissions)) }
                 }
                 TextButton(onClick = onClick, shapes = ButtonDefaults.shapes()) { Text(button) }
             }

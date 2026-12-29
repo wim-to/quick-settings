@@ -21,7 +21,14 @@ class ActionActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Turning the phone builds this again under the open picker: don't open a second one.
+        pickerShown = savedInstanceState?.getBoolean(STATE_PICKER_SHOWN) ?: false
         if (intent?.action !in listOf(ACTION_KEYBOARD, ACTION_VOLUME, ACTION_RINGER, ACTION_RESET)) finish()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_PICKER_SHOWN, pickerShown)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -61,6 +68,7 @@ class ActionActivity : Activity() {
         private const val ACTION_RINGER = "to.wim.quicksettings.action.RINGER"
         private const val ACTION_RESET = "to.wim.quicksettings.action.RESET"
         private const val EXTRA_GROUP = "group"
+        private const val STATE_PICKER_SHOWN = "picker_shown"
 
         fun intent(
             context: Context,

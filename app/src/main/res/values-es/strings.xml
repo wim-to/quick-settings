@@ -124,4 +124,6 @@
     <string name="preset_default">Predeterminado</string>
     <string name="section_expanded">Desplegado</string>
     <string name="section_collapsed">Contraído</string>
+    <string name="copied">Copiado</string>
+    <string name="main_add_by_hand">Android ya no pregunta si quieres añadir este icono. Abre los Ajustes rápidos, toca el lápiz y arrástralo.</string>
 </resources>

@@ -119,7 +119,7 @@ class CatalogTest {
     }
 
     @Test
-    fun `colour correction switched off meanwhile stays off`() {
+    fun `colour correction switched off meanwhile stays off, with the mode it had`() {
         val (d, raw) =
             device("secure/accessibility_display_daltonizer_enabled" to "1", "secure/accessibility_display_daltonizer" to "11")
         Catalog.Grayscale.write(d, true)
@@ -127,7 +127,7 @@ class CatalogTest {
         Catalog.Grayscale.write(d, true)
         Catalog.Grayscale.write(d, false)
         assertEquals("0", raw.values["secure/accessibility_display_daltonizer_enabled"])
-        assertEquals("12", raw.values["secure/accessibility_display_daltonizer"])
+        assertEquals("11", raw.values["secure/accessibility_display_daltonizer"])
     }
 
     @Test
@@ -213,8 +213,22 @@ class CatalogTest {
     }
 
     @Test
+    fun `always-on display nobody touched is how the phone maker set it`() {
+        assertTrue(Catalog.AlwaysOn.read(device(alwaysOnByDefault = true).first))
+        assertFalse(Catalog.AlwaysOn.read(device(alwaysOnByDefault = false).first))
+        assertFalse(Catalog.AlwaysOn.read(device("secure/doze_always_on" to "0", alwaysOnByDefault = true).first))
+    }
+
+    @Test
+    fun `stay awake includes a dock since Android 13`() {
+        val (d, raw) = device(sdk = 33)
+        Catalog.StayAwake.write(d, true)
+        assertEquals("15", raw.values["global/stay_on_while_plugged_in"])
+    }
+
+    @Test
     fun `stay awake covers every charger`() {
-        val (d, raw) = device()
+        val (d, raw) = device(sdk = 32)
         Catalog.StayAwake.write(d, true)
         assertEquals("7", raw.values["global/stay_on_while_plugged_in"])
         assertTrue(Catalog.StayAwake.read(device("global/stay_on_while_plugged_in" to "2").first))

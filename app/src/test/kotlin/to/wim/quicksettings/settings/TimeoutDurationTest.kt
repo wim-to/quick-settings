@@ -21,6 +21,11 @@ class TimeoutDurationTest {
     }
 
     @Test
+    fun `a value that is no whole number of minutes keeps its seconds`() {
+        assertEquals(TimeoutDuration(90, TimeoutDuration.Unit.Seconds), TimeoutDuration.of(90_000))
+    }
+
+    @Test
     fun `negative values count as zero`() {
         assertEquals(TimeoutDuration(0, TimeoutDuration.Unit.Seconds), TimeoutDuration.of(-5))
     }

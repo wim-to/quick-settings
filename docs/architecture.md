@@ -10,10 +10,10 @@ change, where Android keeps it and what it needs.
 
 | Popup | Setting | Where Android keeps it | Permission | Default |
 | --- | --- | --- | --- | --- |
-| Screen | Brightness (auto / manual + slider) | `System` `screen_brightness_mode`, `screen_brightness` | Modify system settings | Auto |
+| Screen | Brightness (auto / manual + slider) | `System` `screen_brightness_mode`, `screen_brightness` | Modify system settings | phone's* |
 | Screen | Screen timeout (1, 5, 30 min) | `System` `screen_off_timeout` | Modify system settings | phone's* |
-| Screen | Always-on display | `Secure` `doze_always_on` | adb | Off |
-| Screen | Tap to wake | `Secure` `doze_tap_gesture` (Pixel) + `double_tap_to_wake` (AOSP) | adb | On |
+| Screen | Always-on display | `Secure` `doze_always_on` (missing until someone touched it: then the phone maker's choice, `Device.alwaysOnByDefault`) | adb | phone's* |
+| Screen | Tap to wake | `Secure` `doze_tap_gesture` (Pixel) + `double_tap_to_wake` (AOSP) | adb | phone's* |
 | Screen | Rotation (auto / portrait / landscape) | `System` `accelerometer_rotation`, `user_rotation` (counted from the screen's natural direction, which is landscape on many tablets: `Device.landscapeByNature`) | Modify system settings | phone's* |
 | Color | Night Light + warmth | `Secure` `night_display_activated`, `night_display_color_temperature` (2596–4082 K) | adb | Off |
 | Color | Extra dim + intensity | `Secure` `reduce_bright_colors_activated`, `reduce_bright_colors_level` (write only: Android refuses the read, so the app shows what it wrote last, and off after a restart; strength 25–90 before Android 16, a percentage from 16 on) | adb | phone's* |
@@ -26,8 +26,8 @@ change, where Android keeps it and what it needs.
 | Developer | USB debugging | `Global` `adb_enabled` | adb | Off |
 | Developer | Wireless debugging | `Global` `adb_wifi_enabled` | adb | Off |
 | Developer | Animations (off / 0.5× / 1×) | `Global` `window_animation_scale`, `transition_animation_scale`, `animator_duration_scale` | adb | phone's* |
-| Developer | Stay awake while charging | `Global` `stay_on_while_plugged_in` (7 = every charger) | adb | phone's* |
-| Network | Private DNS (off / automatic / a hostname, not an IP address) | `Global` `private_dns_mode`, `private_dns_specifier` | adb | any hostname |
+| Developer | Stay awake while charging | `Global` `stay_on_while_plugged_in` (every charger: 7, or 15 with docks from Android 13 on) | adb | phone's* |
+| Network | Private DNS (off / automatic / a hostname, not an IP address) | `Global` `private_dns_mode`, `private_dns_specifier` | adb | phone's* |
 
 \* The first start takes the phone's value as the default (`Catalog.seeded`,
 `SettingsController.seedDefaults`), so what the owner always has doesn't light up after installing.

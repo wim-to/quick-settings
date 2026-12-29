@@ -1,3 +1,29 @@
+# Findings: Quick Settings, 2026-12-29 (seventh full audit)
+
+After the motion and Material 3 pass, three fresh reviewers (logic, screens, security and CI) read the
+code without the earlier list. Nothing Critical or High.
+
+| Id | Area | Title | Severity | Evidence | Status | Where |
+| --- | --- | --- | --- | --- | --- | --- |
+| Q-59 | visual | Letting the back gesture go early showed both pages over each other; after a completed one the shade behind the page vanished in one frame | Medium | CONFIRMED, frames | FIXED | `Motion` |
+| Q-60 | visual | Done closed a sheet without its slide | Medium | CONFIRMED, frames | FIXED | `MainScreen` |
+| Q-61 | visual | In landscape a popup looked complete while rows were hidden | Medium | CONFIRMED, screenshot | FIXED | `PanelScreen` |
+| Q-62 | visual | Rows without their permission looked usable | Medium | CONFIRMED, screenshot | FIXED | `PanelScreen` |
+| Q-63 | bug | The app didn't notice the one-time command while it was open | Medium | CONFIRMED, code path | FIXED, to be tried on a phone | `AdbCommand` |
+| Q-64 | visual | Tile names were cut off with large text | Medium | CONFIRMED, screenshot | FIXED | `MainScreen` |
+| Q-65 | bug | Plus did nothing once Android stopped asking | Medium | SUSPECTED on a phone | FIXED, tested rule | `Asking`, `MainActivity` |
+| Q-66 | data | Always-on display was read as off on phones where the maker has it on | Medium | CONFIRMED in Android's source, test | FIXED, to be tried on a phone | `Catalog.AlwaysOn` |
+| Q-67 | CI | Actions pinned by tag, in the job that signs too (part of Q-14) | Medium | CONFIRMED (zizmor) | FIXED | workflows |
+| Q-68 | bug | Swiped-away notifications came back (part of Q-19); closing the notification question opened Settings; the keyboard picker could open twice (Q-56); one failed read stopped the app following its settings (Q-54) | Low | CONFIRMED, code paths | FIXED | several |
+| Q-69 | bug | Grayscale forgot the correction mode when correction was off meanwhile; Stay awake left out docks; a timeout of 90 seconds showed as 1 minute; the command missed the user number in a second profile | Low | CONFIRMED, tests | FIXED | `Catalog`, `Duration`, `Asking` |
+| Q-70 | visual | No "Copied" before Android 13; a wrong button name and menu icon; content under a cutout or side navigation bar; wrapped buttons touching; a decimal point in languages with a comma; wording slips in German, French and Italian | Low | CONFIRMED | FIXED | several |
+| Q-71 | CI | The release didn't check its certificate and used a shared cache; Dependabot had no waiting period | Low | CONFIRMED | FIXED | `release.yml`, `dependabot.yml` |
+| Q-72 | security | The activity behind a tile's long press can be opened by any app; it only opens a settings page | Low | CONFIRMED | WON'T FIX, see decisions.md | manifest |
+| Q-73 | CI | No required check on `main`; the emulator job may write to the repository; no checksums for libraries | Low | CONFIRMED | OPEN | GitHub settings, `emulator.yml` |
+| Q-74 | visual | The bin removes a hostname without undo; "Use current" gives little feedback; settings a device lacks are still offered | Low | CONFIRMED | OPEN | several |
+
+Still open and unchanged: Q-13, Q-37, Q-39, Q-52, Q-53, Q-55, Q-57 and Q-58.
+
 # Findings: Quick Settings, 2026-12-23 (sixth full audit)
 
 Three fresh reviewers for this app and two shared with Snoozer (security, screens) read the code

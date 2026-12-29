@@ -77,6 +77,9 @@ for it here, with this app's own colours and icon (2026-12-04).
   `secondaryContainer` is nearly the color of the row, highlighted or not.
 - Names of tiles and rows hyphenate, so a long word breaks in the right place.
 - From 130% text a popup's connected buttons take the full width of the row, and a short value ("30 min") stays on one line.
+- Where a popup has more rows than fit, the edge of the list is straight with a thin `outlineVariant`
+  line; a rounded edge means the list ends there.
+- A row whose permission is missing is drawn at Material's 38% as a whole.
 - With large text the buttons under a popup or sheet wrap, so Done stays in reach, and a button beside
   a text (the permission banner and rows) goes below it.
 - Switches show a check in the thumb while on.

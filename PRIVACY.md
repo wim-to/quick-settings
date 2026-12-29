@@ -16,6 +16,8 @@ _Last updated: 2026-12-23_
     which settings each popup shows, and the Private DNS hostnames you
     saved or that were set in Android before you picked another one. Android's own backup may copy these
     to your Google account and to a new phone, like other app settings.
+    The first time it opens, the app takes most of these defaults from how your phone is set then,
+    a Private DNS hostname included.
   - **Which of its tiles are in Quick Settings**, to show a check on the main screen. Not backed up.
   - **What two settings were before the app changed them**: your color correction mode (before
     grayscale) and the chargers that keep the screen on, to put them back. Not backed up.
