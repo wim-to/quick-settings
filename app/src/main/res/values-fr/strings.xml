@@ -5,7 +5,7 @@
     <string name="tile_subtitle_default">Par défaut</string>
     <string name="brightness_title">Luminosité</string>
     <string name="brightness_auto">Auto</string>
-    <string name="brightness_manual">Manuelle · %1$d %%</string>
+    <string name="brightness_manual">Manuelle · %1$d&#160;%%</string>
     <string name="brightness_reset">Luminosité automatique</string>
     <string name="timeout_title">Mise en veille de l’écran</string>
     <string name="always_on_title">Écran toujours activé</string>

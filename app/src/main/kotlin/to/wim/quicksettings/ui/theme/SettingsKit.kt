@@ -111,7 +111,7 @@ fun SettingsScaffold(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .padding(innerPadding),
+                    .padding(top = innerPadding.calculateTopPadding()),
             contentAlignment = Alignment.TopCenter,
         ) {
             LazyColumn(
@@ -119,7 +119,8 @@ fun SettingsScaffold(
                     Modifier
                         .widthIn(max = SettingsMaxWidth)
                         .fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 24.dp),
+                // The list scrolls on behind the navigation bar.
+                contentPadding = PaddingValues(bottom = 24.dp + innerPadding.calculateBottomPadding()),
                 content = content,
             )
         }

@@ -2,6 +2,8 @@ package to.wim.quicksettings.ui.main
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,37 +31,45 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -83,9 +93,11 @@ import to.wim.quicksettings.ui.iconOf
 import to.wim.quicksettings.ui.labelOf
 import to.wim.quicksettings.ui.theme.AppShapes
 import to.wim.quicksettings.ui.theme.AppTheme
+import to.wim.quicksettings.ui.theme.BackButton
 import to.wim.quicksettings.ui.theme.ChoiceButtons
 import to.wim.quicksettings.ui.theme.ChoiceSetting
 import to.wim.quicksettings.ui.theme.IconTooltip
+import to.wim.quicksettings.ui.theme.Pages
 import to.wim.quicksettings.ui.theme.QuickSettingsIllustration
 import to.wim.quicksettings.ui.theme.SettingsBlock
 import to.wim.quicksettings.ui.theme.SettingsScaffold
@@ -94,6 +106,9 @@ import to.wim.quicksettings.ui.theme.SwitchSetting
 import to.wim.quicksettings.ui.theme.Tile
 import to.wim.quicksettings.ui.theme.TileDefaults
 import to.wim.quicksettings.ui.theme.TileRow
+import to.wim.quicksettings.ui.theme.animateColor
+import to.wim.quicksettings.ui.theme.iconSwap
+import to.wim.quicksettings.ui.theme.sharedAxis
 import to.wim.quicksettings.ui.titleOf
 import to.wim.quicksettings.ui.valueText
 
@@ -160,17 +175,19 @@ fun MainScreen(
     var page by rememberSaveable { mutableStateOf(Page.Home) }
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     var setUpKey by rememberSaveable { mutableStateOf<String?>(null) }
+    // The popup's sheet a setting's sheet was opened from: Back returns to it.
+    var setUpFrom by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(setUpRequest) {
         if (setUpRequest != null) {
             val permissions = setUpRequest == SetUp.Permissions
             page = if (permissions) Page.Permissions else Page.Home
             setUpKey = if (permissions) null else setUpRequest.key
+            setUpFrom = null
             onSetUpRequestHandled()
         }
     }
-    BackHandler(enabled = page != Page.Home) { page = Page.Home }
-    Box(modifier.fillMaxSize()) {
-        when (page) {
+    Pages(page, onBack = { page = Page.Home }, modifier.fillMaxSize()) { shown ->
+        when (shown) {
             Page.Home ->
                 HomeScaffold(
                     menuOpen = menuOpen,
@@ -191,18 +208,45 @@ fun MainScreen(
                 ) { item { InstructionsPage(state) } }
         }
     }
-    SetUp.parse(setUpKey)?.let { setUp ->
+    val closeSheet = {
+        setUpKey = null
+        setUpFrom = null
+    }
+    SetUp.parse(setUpKey)?.let { open ->
         // The sheet takes the page's tone, so its tiles stand out like they do on a page.
         // Opened in full: half open, Done sat under the edge of the screen.
         ModalBottomSheet(
-            onDismissRequest = { setUpKey = null },
+            onDismissRequest = closeSheet,
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = MaterialTheme.colorScheme.surface,
+            properties = ModalBottomSheetProperties(shouldDismissOnBackPress = setUpFrom == null),
         ) {
-            when (setUp) {
-                is SetUp.Popup -> PopupSheet(setUp.group, state, actions, onSetUp = { setUpKey = it.key }, onDone = { setUpKey = null })
-                is SetUp.Setting -> SettingSheet(setUp.setting, state, actions, onDone = { setUpKey = null })
-                SetUp.Permissions -> Unit // A page, never a sheet.
+            val backToPopup = {
+                setUpKey = setUpFrom
+                setUpFrom = null
+            }
+            BackHandler(enabled = setUpFrom != null, onBack = backToPopup)
+            AnimatedContent(
+                targetState = open,
+                transitionSpec = { sharedAxis(forward = targetState is SetUp.Setting) },
+                label = "sheet",
+            ) { setUp ->
+                val fromPopup = remember { setUpFrom != null }
+                when (setUp) {
+                    is SetUp.Popup ->
+                        PopupSheet(
+                            setUp.group,
+                            state,
+                            actions,
+                            onSetUp = {
+                                setUpFrom = setUp.key
+                                setUpKey = it.key
+                            },
+                            onDone = closeSheet,
+                        )
+                    is SetUp.Setting -> SettingSheet(setUp.setting, state, actions, onBack = backToPopup.takeIf { fromPopup }, onDone = closeSheet)
+                    SetUp.Permissions -> Unit // A page, never a sheet.
+                }
             }
         }
     }
@@ -217,10 +261,14 @@ private fun HomeScaffold(
     onOpenPage: (Page) -> Unit,
     content: @Composable () -> Unit,
 ) {
+    // The bar takes a tone once tiles scroll under it, like the other pages' bars.
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                scrollBehavior = scrollBehavior,
                 title = {
                     // One word in German: with large text it shrinks instead of breaking.
                     val style = LocalTextStyle.current
@@ -237,21 +285,9 @@ private fun HomeScaffold(
                                 Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.main_more))
                             }
                         }
-                        DropdownMenu(expanded = menuOpen, onDismissRequest = { onMenuOpen(false) }) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.main_section_permissions)) },
-                                onClick = {
-                                    onMenuOpen(false)
-                                    onOpenPage(Page.Permissions)
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.main_section_instructions)) },
-                                onClick = {
-                                    onMenuOpen(false)
-                                    onOpenPage(Page.Instructions)
-                                },
-                            )
+                        HomeMenu(menuOpen, onDismiss = { onMenuOpen(false) }) { page ->
+                            onMenuOpen(false)
+                            onOpenPage(page)
                         }
                     }
                 },
@@ -259,14 +295,43 @@ private fun HomeScaffold(
         },
     ) { padding ->
         Column(
+            // The tiles scroll on behind the navigation bar.
             Modifier
-                .padding(padding)
+                .padding(top = padding.calculateTopPadding())
                 .verticalScroll(rememberScrollState())
+                .padding(bottom = padding.calculateBottomPadding())
                 .fillMaxWidth()
                 .wrapContentWidth(Alignment.CenterHorizontally)
                 .widthIn(max = 640.dp)
                 .padding(bottom = 32.dp),
         ) { content() }
+    }
+}
+
+/** The overflow menu, as Material 3 Expressive's menu: rounded, with an icon per page. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun HomeMenu(
+    open: Boolean,
+    onDismiss: () -> Unit,
+    onOpenPage: (Page) -> Unit,
+) {
+    DropdownMenuPopup(expanded = open, onDismissRequest = onDismiss) {
+        // A step above the tiles: Material's own tone hardly stands out from the page in the dark theme.
+        DropdownMenuGroup(shapes = MenuDefaults.groupShapes(), containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {
+            DropdownMenuItem(
+                onClick = { onOpenPage(Page.Permissions) },
+                text = { Text(stringResource(R.string.main_section_permissions)) },
+                shape = MenuDefaults.leadingItemShape,
+                leadingIcon = { Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null) },
+            )
+            DropdownMenuItem(
+                onClick = { onOpenPage(Page.Instructions) },
+                text = { Text(stringResource(R.string.main_section_instructions)) },
+                shape = MenuDefaults.trailingItemShape,
+                leadingIcon = { Icon(painterResource(R.drawable.ic_info), contentDescription = null) },
+            )
+        }
     }
 }
 
@@ -277,7 +342,7 @@ private fun HomePage(
     onSetUp: (SetUp) -> Unit,
     onOpenPermissions: () -> Unit,
 ) {
-    if (state.permissions.tilesNeedOne) PermissionBanner(onOpenPermissions)
+    AnimatedVisibility(state.permissions.tilesNeedOne) { PermissionBanner(onOpenPermissions) }
     val cards = state.tiles.associateBy { it.tile }
     TileId.sections().forEach { section ->
         Column(
@@ -392,8 +457,8 @@ private fun TileSurface(
     modifier: Modifier,
     content: @Composable () -> Unit,
 ) {
-    val container = if (card.active) MaterialTheme.colorScheme.primary else TileDefaults.color
-    val onContainer = if (card.active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+    val container by animateColor(if (card.active) MaterialTheme.colorScheme.primary else TileDefaults.color)
+    val onContainer by animateColor(if (card.active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
     val addedText = stringResource(if (card.added) R.string.main_tile_added else R.string.main_tile_not_added)
     val openLabel = stringResource(R.string.main_open_popup)
     Surface(
@@ -426,13 +491,16 @@ private fun TileButtons(
         }
     }
     when {
-        canAdd ->
-            IconButton(onClick = onAdd) {
-                Icon(
-                    painterResource(if (card.added) R.drawable.ic_check else R.drawable.ic_add),
-                    contentDescription = if (card.added) "$label: ${stringResource(R.string.main_tile_added)}" else stringResource(R.string.main_add_named, label),
-                )
+        canAdd -> {
+            val name = if (card.added) "$label: ${stringResource(R.string.main_tile_added)}" else stringResource(R.string.main_add_named, label)
+            IconTooltip(name) {
+                IconButton(onClick = onAdd, shapes = IconButtonDefaults.shapes(), modifier = Modifier.semantics { contentDescription = name }) {
+                    AnimatedContent(card.added, transitionSpec = { iconSwap() }, label = "added") { added ->
+                        Icon(painterResource(if (added) R.drawable.ic_check else R.drawable.ic_add), contentDescription = null)
+                    }
+                }
             }
+        }
         card.added ->
             Icon(
                 painterResource(R.drawable.ic_check),
@@ -483,11 +551,11 @@ private fun PopupSheet(
                             modifier = Modifier.weight(1f).padding(vertical = 8.dp),
                         )
                         if (tracked != null) {
-                            IconButton(onClick = { onSetUp(SetUp.Setting(tracked)) }) {
-                                Icon(
-                                    painterResource(R.drawable.ic_tune),
-                                    contentDescription = stringResource(R.string.main_set_up, stringResource(titleOf(tracked))),
-                                )
+                            val name = stringResource(R.string.main_set_up, stringResource(titleOf(tracked)))
+                            IconTooltip(name) {
+                                IconButton(onClick = { onSetUp(SetUp.Setting(tracked)) }, shapes = IconButtonDefaults.shapes()) {
+                                    Icon(painterResource(R.drawable.ic_tune), contentDescription = name)
+                                }
                             }
                         }
                     }
@@ -498,17 +566,18 @@ private fun PopupSheet(
     }
 }
 
-/** One setting's setup: its default and whether it notifies. */
+/** One setting's setup: its default and whether it notifies. [onBack] returns to the popup's sheet it was opened from. */
 @Composable
 private fun SettingSheet(
     setting: Tracked,
     state: MainUiState,
     actions: MainActions,
+    onBack: (() -> Unit)?,
     onDone: () -> Unit,
 ) {
     val resources = LocalResources.current
     val default = state.defaults.of(setting)
-    SheetColumn(stringResource(titleOf(setting))) {
+    SheetColumn(stringResource(titleOf(setting)), onBack) {
         SettingsSection(title = null) {
             when (setting) {
                 PrivateDnsSetting -> {
@@ -553,6 +622,7 @@ private fun SettingSheet(
 @Composable
 private fun SheetColumn(
     title: String,
+    onBack: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     Column(
@@ -561,11 +631,14 @@ private fun SheetColumn(
             .verticalScroll(rememberScrollState())
             .padding(bottom = 24.dp),
     ) {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(horizontal = TileDefaults.Margin + 16.dp).semantics { heading() },
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(horizontal = if (onBack == null) TileDefaults.Margin + 16.dp else TileDefaults.Margin),
+        ) {
+            if (onBack != null) BackButton(label = stringResource(R.string.back), onClick = onBack)
+            Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+        }
         content()
     }
 }

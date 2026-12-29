@@ -20,7 +20,7 @@ Quick Settings (formerly Screener) is Snoozer's sister app.
   network. The screen timeout is
   connected toggle buttons `1 min | 5 min | 30 min` (neither selected for another value, shown as text),
   always-on display and tap to wake are switches,
-  and Settings / Done at the bottom. It sits in the middle of the screen, like the native
+  and Settings / Reset / Done at the bottom. The title and these buttons stay in view while the rows scroll. It sits in the middle of the screen, like the native
   dialog, in a floating window that dims the app behind it. It appears without an opening
   animation: Android is still closing the shade at that moment, and both movements together
   looked like a flash.
@@ -75,6 +75,8 @@ for it here, with this app's own colours and icon (2026-12-04).
   shrinks ("Landscape", since 2026-12-22).
 - In a popup the unchosen buttons and the rest of a slider's track are always in `surface`: their usual
   `secondaryContainer` is nearly the color of the row, highlighted or not.
+- Names of tiles and rows hyphenate, so a long word breaks in the right place.
+- From 130% text a popup's connected buttons take the full width of the row, and a short value ("30 min") stays on one line.
 - With large text the buttons under a popup or sheet wrap, so Done stays in reach, and a button beside
   a text (the permission banner and rows) goes below it.
 - Switches show a check in the thumb while on.
@@ -82,4 +84,17 @@ for it here, with this app's own colours and icon (2026-12-04).
   `surfaceContainerHighest`. A popup floats over another app, dimmed behind it, and in the dark
   theme a window in the page colour would hardly stand apart. Its rows use the tile shape.
 - The app has no settings screen, so there is no settings list to split into pages.
-- Only stable Material 3 components.
+- Material 3 Expressive components, experimental ones included (decisions.md, 2026-12-05).
+
+## Motion and depth
+
+`ui/theme/Motion.kt` holds how things change; colors use the theme's motion scheme.
+
+- Pages: shared axis X (300 ms). The back gesture shrinks the page and shows the main page behind it
+  under a light scrim.
+- Sheets: a popup's sheet and a setting's sheet change inside the same sheet, with the same shared axis.
+- A tile or row that changes state fades to its new color. Icon buttons change shape while pressed
+  and show their name on a long press.
+- Popups open without an animation and don't animate their height (their window would resize each frame).
+- Depth comes from tones, not shadows. Only the overflow menu, which floats over tiles, has Material's shadow.
+- The main page's bar takes `surfaceContainerLow` once tiles scroll under it, like the other pages.
